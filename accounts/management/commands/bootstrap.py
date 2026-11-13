@@ -6,15 +6,15 @@ from accounts.models import User
 
 
 class Command(BaseCommand):
-    help = "Birinchi ishga tushirish: admin bo'lmasa, .env dagi ADMIN_EMAIL/ADMIN_PASSWORD bilan yaratadi."
+    help = "Birinchi ishga tushirish: admin bo'lmasa, .env dagi ADMIN_LOGIN/ADMIN_PASSWORD bilan yaratadi."
 
     def handle(self, *args, **options):
         if User.objects.filter(role=User.Role.ADMIN).exists():
             return
-        email = os.environ.get("ADMIN_EMAIL", "admin@markaz.uz")
+        login = os.environ.get("ADMIN_LOGIN", "admin")
         password = os.environ.get("ADMIN_PASSWORD", "admin123")
-        User.objects.create_superuser(email=email, password=password, full_name="Administrator",
+        User.objects.create_superuser(login=login, password=password, full_name="Administrator",
                                       must_change_password=True)
         self.stdout.write(self.style.WARNING(
-            f"Admin yaratildi: {email} / {password}\n"
+            f"Admin yaratildi: login {login} / parol {password}\n"
             "Birinchi kirishda parolni almashtirish talab qilinadi."))

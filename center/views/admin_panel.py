@@ -262,7 +262,7 @@ def students(request):
     elif show == "inactive":
         qs = qs.filter(is_active=False)
     if q:
-        qs = qs.filter(Q(full_name__icontains=q) | Q(phone__icontains=q) | Q(email__icontains=q))
+        qs = qs.filter(Q(full_name__icontains=q) | Q(login__icontains=q) | Q(phone__icontains=q) | Q(email__icontains=q))
     if show == "debtors":
         debts = debt_by_student()
         qs = qs.filter(pk__in=[k for k, v in debts.items() if v > 0])

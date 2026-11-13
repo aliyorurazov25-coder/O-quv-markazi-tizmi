@@ -6,7 +6,7 @@
   <form method="post" class="card" novalidate>{% csrf_token %}
     <h3>Shaxsiy ma'lumotlar</h3>
     {% include "partials/form_fields.html" %}
-    <div class="field"><label>Email (login)</label><input value="{{ user.email }}" disabled></div>
+    <div class="field"><label>Login</label><input value="{{ user.login }}" disabled></div>
     <div class="field"><label>Rol</label><input value="{{ user.get_role_display }}" disabled></div>
     <button class="btn" type="submit">Saqlash</button>
   </form>

@@ -2,6 +2,11 @@ import re
 
 from django.core.validators import RegexValidator
 
+login_validator = RegexValidator(
+    regex=r"^[A-Za-z0-9_.-]{3,50}$",
+    message="Login 3–50 ta belgidan iborat bo'lsin: lotin harflari, raqamlar va . _ - belgilari",
+)
+
 phone_validator = RegexValidator(
     regex=r"^\+998\d{9}$",
     message="Telefon raqam +998XXXXXXXXX formatida bo'lishi kerak",

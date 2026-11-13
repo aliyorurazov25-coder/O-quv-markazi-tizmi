@@ -16,6 +16,7 @@ from center.services.audit import audit
 
 from . import ratelimit
 from .forms import LoginForm, PasswordChangeForm, ProfileForm, RegisterForm
+from .models import User
 
 log = logging.getLogger("accounts")
 
@@ -29,22 +30,31 @@ def login_view(request):
         return redirect("home")
     form = LoginForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        email = form.cleaned_data["email"].lower()
-        wait = ratelimit.locked_seconds(request, email)
+        identifier = form.cleaned_data["login"].strip().lower()
+        wait = ratelimit.locked_seconds(request, identifier)
         if wait:
             form.add_error(None, f"Juda ko'p muvaffaqiyatsiz urinish. {math.ceil(wait / 60)} daqiqadan keyin qayta urinib ko'ring.")
         else:
-            user = authenticate(request, email=email, password=form.cleaned_data["password"])
+            user = authenticate(request, login=_resolve_login(identifier), password=form.cleaned_data["password"])
             if user is None:
-                ratelimit.register_failure(request, email)
-                log.warning("Muvaffaqiyatsiz kirish: %s (IP %s)", email, ratelimit.client_ip(request))
-                form.add_error(None, "Email yoki parol noto'g'ri")
+                ratelimit.register_failure(request, identifier)
+                log.warning("Muvaffaqiyatsiz kirish: %s (IP %s)", identifier, ratelimit.client_ip(request))
+                form.add_error(None, "Login yoki parol noto'g'ri")
             else:
-                ratelimit.reset(request, email)
+                ratelimit.reset(request, identifier)
                 login(request, user)
                 audit(request, "login", user, "Tizimga kirdi")
                 return redirect(request.GET.get("next") if _safe_next(request) else "home")
     return render(request, "accounts/login.html", {"form": form, "allow_registration": settings.ALLOW_REGISTRATION})
+
+
+def _resolve_login(identifier: str) -> str:
+    """Qulaylik uchun email bilan ham kirish mumkin: email kiritilsa, unga mos login topiladi."""
+    if "@" in identifier:
+        found = User.objects.filter(email__iexact=identifier).values_list("login", flat=True).first()
+        if found:
+            return found
+    return identifier
 
 
 def _safe_next(request):

@@ -89,4 +89,4 @@ class BalanceTests(TestCase):
         g = make_group(name="SMALL", capacity=1)
         enroll(self.student, g, on=date(2026, 1, 10))
         with self.assertRaises(ValidationError):
-            enroll(make_student("b@test.uz", "Bek"), g, on=date(2026, 1, 10))
+            enroll(make_student("bek", "Bek"), g, on=date(2026, 1, 10))

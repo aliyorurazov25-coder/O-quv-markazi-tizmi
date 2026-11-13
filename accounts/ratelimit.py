@@ -6,9 +6,9 @@ bitta Wi-Fi dagi butun markaz bloklanib qolardi.
 
 Endi:
   * faqat MUVAFFAQIYATSIZ urinishlar sanaladi;
-  * asosiy kalit — (IP, email) juftligi: boshqa odamning xatosi sizni bloklamaydi;
+  * asosiy kalit — (IP, login) juftligi: boshqa odamning xatosi sizni bloklamaydi;
   * IP bo'yicha umumiy chegara ancha yuqori (ko'plab akkauntlarni terib chiqishga qarshi);
-  * muvaffaqiyatli kirish shu email uchun hisoblagichni nolga tushiradi.
+  * muvaffaqiyatli kirish shu login uchun hisoblagichni nolga tushiradi.
 """
 import hashlib
 import time
@@ -48,23 +48,23 @@ def _locked_for(key: str, limit: int) -> int:
     return 0
 
 
-def locked_seconds(request, email: str) -> int:
+def locked_seconds(request, login: str) -> int:
     """Bloklangan bo'lsa — qolgan soniyalar, aks holda 0."""
     ip = client_ip(request)
     return max(
-        _locked_for(_key(ip, email), settings.LOGIN_MAX_FAILURES),
+        _locked_for(_key(ip, login), settings.LOGIN_MAX_FAILURES),
         _locked_for(_key(ip), settings.LOGIN_MAX_FAILURES_PER_IP),
     )
 
 
-def register_failure(request, email: str) -> None:
+def register_failure(request, login: str) -> None:
     ip = client_ip(request)
-    _bump(_key(ip, email))
+    _bump(_key(ip, login))
     _bump(_key(ip))
 
 
-def reset(request, email: str) -> None:
-    cache.delete(_key(client_ip(request), email))
+def reset(request, login: str) -> None:
+    cache.delete(_key(client_ip(request), login))
 
 
 def hit(request, scope: str, limit: int, window_seconds: int) -> bool:

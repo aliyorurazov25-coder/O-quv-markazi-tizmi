@@ -27,7 +27,9 @@ python -m venv .venv
 Birinchi ishga tushirishda avtomatik bajariladi:
 - `.env` fayli tasodifiy `SECRET_KEY` bilan yaratiladi
 - ma'lumotlar bazasi tuziladi, 12 ta standart fan qo'shiladi
-- admin yaratiladi: `admin@markaz.uz` / `admin123`. **Birinchi kirishda parolni almashtirish majburiy.**
+- admin yaratiladi: login `admin`, parol `admin123`. **Birinchi kirishda parolni almashtirish majburiy.**
+
+Tizimga **login** va parol bilan kiriladi. Qulaylik uchun login o'rniga email ham yozish mumkin. Email ixtiyoriy.
 
 Barcha sozlamalar `.env` faylida, har birining izohi bor.
 
@@ -67,7 +69,7 @@ Har bir o'quvchi uchun holat (Keldi / Kechikdi / Sababli / Kelmadi) **aniq tanla
 | Himoya | Tafsilot |
 |---|---|
 | Parollar | PBKDF2 xesh, kamida 8 belgi, oddiy va faqat raqamli parollar rad etiladi |
-| Kirish cheklovi | Faqat **xato** urinishlar sanaladi, kalit (IP + email). Bitta Wi-Fi dagi boshqa foydalanuvchilar bloklanmaydi |
+| Kirish cheklovi | Faqat **xato** urinishlar sanaladi, kalit (IP + login). Bitta Wi-Fi dagi boshqa foydalanuvchilar bloklanmaydi |
 | Sessiyalar | 8 soat, brauzer yopilganda tugaydi. Parol almashtirilganda boshqa qurilmalardagi sessiyalar bekor bo'ladi |
 | CSRF, XSS | Django CSRF himoyasi, shablonlarda avtomatik escape, `Content-Security-Policy` (inline skript taqiqlangan) |
 | Sarlavhalar | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`; HTTPS rejimida HSTS va secure cookie |
@@ -111,7 +113,7 @@ Windows Firewall'da 8000-portga ruxsat bering. Boshqa kompyuterlardan `http://19
 
 ```
 config/            Django sozlamalari, URL'lar, CSP middleware
-accounts/          Foydalanuvchi modeli (email bilan kirish), kirish cheklovi, profil, parol
+accounts/          Foydalanuvchi modeli (login bilan kirish), kirish cheklovi, profil, parol
 center/
   models.py        Fan, Kurs, Guruh, A'zolik, To'lov, Davomat, Audit
   services/        Biznes mantiq: billing (qarz), attendance (davomat), audit

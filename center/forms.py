@@ -3,7 +3,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from accounts.forms import EmailFieldMixin, PasswordPairMixin, PhoneFieldMixin, password_fields
+from accounts.forms import LoginEmailMixin, PasswordPairMixin, PhoneFieldMixin, password_fields
 from accounts.models import User
 
 from .models import Course, Enrollment, Group, Payment, Subject, TeacherProfile
@@ -49,14 +49,14 @@ class CourseForm(forms.ModelForm):
                 "mavjud a'zoliklar o'z narxini saqlaydi.")
 
 
-class StudentForm(PhoneFieldMixin, EmailFieldMixin, PasswordPairMixin, forms.ModelForm):
+class StudentForm(PhoneFieldMixin, LoginEmailMixin, PasswordPairMixin, forms.ModelForm):
     password1, password2 = password_fields(required=False)
     must_change_password = forms.BooleanField(
         label="Birinchi kirishda parolni almashtirishni talab qilish", required=False, initial=True)
 
     class Meta:
         model = User
-        fields = ["full_name", "phone", "email"]
+        fields = ["full_name", "login", "phone", "email"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -75,7 +75,7 @@ class StudentForm(PhoneFieldMixin, EmailFieldMixin, PasswordPairMixin, forms.Mod
         return user
 
 
-class TeacherForm(PhoneFieldMixin, EmailFieldMixin, PasswordPairMixin, forms.ModelForm):
+class TeacherForm(PhoneFieldMixin, LoginEmailMixin, PasswordPairMixin, forms.ModelForm):
     """O'qituvchi = tizimga kira oladigan foydalanuvchi + profil (fanlar)."""
 
     password1, password2 = password_fields(required=False)
@@ -86,7 +86,7 @@ class TeacherForm(PhoneFieldMixin, EmailFieldMixin, PasswordPairMixin, forms.Mod
 
     class Meta:
         model = User
-        fields = ["full_name", "phone", "email"]
+        fields = ["full_name", "login", "phone", "email"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -24,7 +24,7 @@
       </nav>
       <div class="user-box">
         <b>{{ user.full_name }}</b>
-        <span class="muted">{{ user.email }}</span>
+        <span class="muted">{{ user.login }}</span>
         <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
           <button class="btn link inverse" type="submit">Chiqish</button>
         </form>

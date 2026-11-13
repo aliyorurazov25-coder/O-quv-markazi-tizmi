@@ -7,7 +7,9 @@ from .validators import normalize_phone, phone_validator
 
 
 class LoginForm(forms.Form):
-    email = forms.EmailField(label="Email", widget=forms.EmailInput(attrs={"autocomplete": "email", "autofocus": True}))
+    login = forms.CharField(label="Login", max_length=254,
+                            widget=forms.TextInput(attrs={"autocomplete": "username", "autofocus": True,
+                                                          "autocapitalize": "none", "spellcheck": "false"}))
     password = forms.CharField(label="Parol", strip=False,
                                widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}))
 
@@ -20,13 +22,22 @@ class PhoneFieldMixin:
         return phone
 
 
-class EmailFieldMixin:
+class LoginEmailMixin:
+    """Login majburiy va takrorlanmas; email ixtiyoriy, lekin kiritilsa takrorlanmas."""
+
+    def _others(self):
+        qs = User.objects.all()
+        return qs.exclude(pk=self.instance.pk) if self.instance and self.instance.pk else qs
+
+    def clean_login(self):
+        login = self.cleaned_data["login"].strip().lower()
+        if self._others().filter(login__iexact=login).exists():
+            raise forms.ValidationError("Bu login band. Boshqasini tanlang.")
+        return login
+
     def clean_email(self):
-        email = self.cleaned_data["email"].strip().lower()
-        qs = User.objects.filter(email__iexact=email)
-        if self.instance and self.instance.pk:
-            qs = qs.exclude(pk=self.instance.pk)
-        if qs.exists():
+        email = (self.cleaned_data.get("email") or "").strip().lower()
+        if email and self._others().filter(email__iexact=email).exists():
             raise forms.ValidationError("Bu email bilan foydalanuvchi allaqachon mavjud")
         return email
 
@@ -45,7 +56,8 @@ class PasswordPairMixin:
             elif p1 != p2:
                 self.add_error("password2", "Parollar mos kelmadi")
             else:
-                user = self.instance if self.instance.pk else User(email=data.get("email", ""), full_name=data.get("full_name", ""))
+                user = self.instance if self.instance.pk else User(
+                    login=data.get("login", ""), email=data.get("email", ""), full_name=data.get("full_name", ""))
                 try:
                     password_validation.validate_password(p1, user)
                 except forms.ValidationError as e:
@@ -64,12 +76,13 @@ def password_fields(required=True):
     )
 
 
-class RegisterForm(PhoneFieldMixin, EmailFieldMixin, PasswordPairMixin, forms.ModelForm):
+class RegisterForm(PhoneFieldMixin, LoginEmailMixin, PasswordPairMixin, forms.ModelForm):
     password1, password2 = password_fields()
 
     class Meta:
         model = User
-        fields = ["full_name", "phone", "email"]
+        fields = ["full_name", "login", "phone", "email"]
+        widgets = {"login": forms.TextInput(attrs={"autocomplete": "username", "autocapitalize": "none"})}
 
     def save(self, commit=True):
         user = super().save(commit=False)
@@ -80,10 +93,10 @@ class RegisterForm(PhoneFieldMixin, EmailFieldMixin, PasswordPairMixin, forms.Mo
         return user
 
 
-class ProfileForm(PhoneFieldMixin, forms.ModelForm):
+class ProfileForm(PhoneFieldMixin, LoginEmailMixin, forms.ModelForm):
     class Meta:
         model = User
-        fields = ["full_name", "phone"]
+        fields = ["full_name", "phone", "email"]
 
 
 class PasswordChangeForm(DjangoPasswordChangeForm):

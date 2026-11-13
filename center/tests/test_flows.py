@@ -105,10 +105,10 @@ class AdminFlowTests(TestCase):
     def test_create_teacher_and_group_subject_check(self):
         math = Subject.objects.create(name="Matematika (test)")
         r = self.client.post(reverse("panel:teacher_create"), {
-            "full_name": "Olim Rahimov", "phone": "90 123 45 67", "email": "Olim@Test.uz",
+            "full_name": "Olim Rahimov", "login": "Olim.Rahimov", "phone": "90 123 45 67", "email": "Olim@Test.uz",
             "password1": "Ustoz-Parol-2026", "password2": "Ustoz-Parol-2026", "subjects": [math.pk]})
         self.assertEqual(r.status_code, 302)
-        t = User.objects.get(email="olim@test.uz")
+        t = User.objects.get(login="olim.rahimov")
         self.assertEqual((t.role, t.phone, t.must_change_password), ("teacher", "+998901234567", True))
         # Matematika o'qituvchisini ingliz tili guruhiga biriktirib bo'lmaydi
         r = self.client.post(reverse("panel:group_edit", args=[self.group.pk]), {
@@ -121,8 +121,8 @@ class AttendanceTests(TestCase):
     def setUp(self):
         self.teacher = make_teacher()
         self.group = make_group(teacher=self.teacher, start=timezone.localdate() - timedelta(days=60))
-        self.s1 = make_student("a@test.uz", "Anvar")
-        self.s2 = make_student("b@test.uz", "Bobur")
+        self.s1 = make_student("anvar", "Anvar")
+        self.s2 = make_student("bobur", "Bobur")
         enroll(self.s1, self.group, on=self.group.start_date)
         enroll(self.s2, self.group, on=self.group.start_date)
         self.client.force_login(self.teacher)
@@ -177,7 +177,7 @@ class StudentFlowTests(TestCase):
         self.assertEqual(Enrollment.objects.filter(student=self.student).count(), 1)
 
     def test_cannot_apply_to_full_group(self):
-        enroll(make_student("x@test.uz", "X"), self.group, on=date(2026, 1, 10))
+        enroll(make_student("xasan", "X"), self.group, on=date(2026, 1, 10))
         self.client.post(reverse("student:apply", args=[self.group.pk]))
         self.assertFalse(Enrollment.objects.filter(student=self.student).exists())
 

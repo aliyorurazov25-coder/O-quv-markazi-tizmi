@@ -10,7 +10,7 @@
       <tr class="{% if not t.is_active %}row-muted{% endif %}">
         <td><b>{{ t.full_name }}</b></td>
         <td>{{ t.phone|default:"—" }}</td>
-        <td>{{ t.email }}</td>
+        <td>{{ t.login }}</td>
         <td>{% for s in t.teacher_profile.subjects.all %}<span class="tag tag-finished">{{ s }}</span> {% empty %}—{% endfor %}</td>
         <td class="num"><a href="{% url 'panel:groups' %}?teacher={{ t.pk }}">{{ t.group_count }}</a></td>
         <td>{% if t.is_active %}<span class="tag tag-active">Faol</span>{% else %}<span class="tag tag-rejected">Nofaol</span>{% endif %}</td>

@@ -7,19 +7,19 @@ from center.models import Course, Enrollment, Group, Payment, Subject, TeacherPr
 PASSWORD = "Xavfsiz-Parol-2026"
 
 
-def make_admin(email="admin@test.uz", **kw):
-    return User.objects.create_superuser(email=email, password=PASSWORD, full_name="Admin", **kw)
+def make_admin(login="admin", **kw):
+    return User.objects.create_superuser(login=login, password=PASSWORD, full_name="Admin", **kw)
 
 
-def make_teacher(email="teacher@test.uz", subjects=()):
-    u = User.objects.create_user(email=email, password=PASSWORD, full_name="Aziz Karimov", role=User.Role.TEACHER)
+def make_teacher(login="teacher", subjects=()):
+    u = User.objects.create_user(login=login, password=PASSWORD, full_name="Aziz Karimov", role=User.Role.TEACHER)
     p = TeacherProfile.objects.create(user=u)
     p.subjects.set(subjects)
     return u
 
 
-def make_student(email="ali@test.uz", name="Ali Valiyev"):
-    return User.objects.create_user(email=email, password=PASSWORD, full_name=name, phone="+998901234567")
+def make_student(login="ali", name="Ali Valiyev"):
+    return User.objects.create_user(login=login, password=PASSWORD, full_name=name, phone="+998901234567")
 
 
 def make_group(name="ENG-01", price=400_000, duration=6, start=date(2026, 1, 10), teacher=None, capacity=15):

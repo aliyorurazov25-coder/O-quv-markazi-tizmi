@@ -134,7 +134,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 # Kirish urinishlarini cheklash: faqat MUVAFFAQIYATSIZ urinishlar sanaladi
-LOGIN_MAX_FAILURES = int(env("LOGIN_MAX_FAILURES", 5))        # bitta email + IP uchun
+LOGIN_MAX_FAILURES = int(env("LOGIN_MAX_FAILURES", 5))        # bitta login + IP uchun
 LOGIN_MAX_FAILURES_PER_IP = int(env("LOGIN_MAX_FAILURES_PER_IP", 50))  # butun IP uchun
 LOGIN_LOCKOUT_MINUTES = int(env("LOGIN_LOCKOUT_MINUTES", 15))
 ALLOW_REGISTRATION = env_bool("ALLOW_REGISTRATION", True)
