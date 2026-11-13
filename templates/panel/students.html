@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load center_tags %}
+{% block title %}O'quvchilar{% endblock %}
+{% block content %}
+<div class="page-head"><h1>O'quvchilar</h1><a class="btn" href="{% url 'panel:student_create' %}">+ Yangi o'quvchi</a></div>
+<div class="card">
+  <form method="get" class="toolbar">
+    <input type="search" name="q" value="{{ q }}" placeholder="Ism, telefon yoki email">
+    <select name="show" data-autosubmit>
+      <option value="active" {% if show == "active" %}selected{% endif %}>Faol</option>
+      <option value="debtors" {% if show == "debtors" %}selected{% endif %}>Qarzdorlar</option>
+      <option value="inactive" {% if show == "inactive" %}selected{% endif %}>Nofaol</option>
+      <option value="all" {% if show == "all" %}selected{% endif %}>Hammasi</option>
+    </select>
+    <button class="btn secondary">Qidirish</button>
+  </form>
+  {% if page %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>F.I.Sh.</th><th>Telefon</th><th>Email</th><th class="num">Guruhlar</th><th class="num">Jami to'lagan</th><th class="num">Qarz</th></tr></thead>
+    <tbody>{% for s in page %}
+      <tr class="{% if not s.is_active %}row-muted{% endif %}">
+        <td><a href="{% url 'panel:student_detail' s.pk %}"><b>{{ s.full_name }}</b></a>{% if not s.is_active %} <span class="tag tag-rejected">nofaol</span>{% endif %}</td>
+        <td>{{ s.phone|default:"—" }}</td>
+        <td>{{ s.email }}</td>
+        <td class="num">{{ s.group_count }}</td>
+        <td class="num">{{ s.total_paid|default:0|money }}</td>
+        <td class="num">{% if s.debt %}<b class="text-danger">{{ s.debt|money }}</b>{% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% include "partials/pagination.html" %}
+  {% else %}<div class="empty">{% if q %}Hech narsa topilmadi{% else %}O'quvchilar yo'q{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

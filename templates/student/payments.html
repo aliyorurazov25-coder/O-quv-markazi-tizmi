@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load center_tags %}
+{% block title %}To'lovlarim{% endblock %}
+{% block content %}
+<div class="page-head"><h1>To'lovlarim</h1></div>
+<div class="stats">
+  <div class="stat {% if debt %}danger{% endif %}"><div class="label">Qarz</div><div class="value">{{ debt|money }}</div></div>
+</div>
+<div class="card"><h3>Guruhlar bo'yicha hisob</h3>{% include "partials/balances_table.html" %}</div>
+<div class="card">
+  <h3>To'lovlar tarixi</h3>
+  {% if payments %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Kvitansiya</th><th>Sana</th><th>Guruh</th><th>Usul</th><th>Izoh</th><th class="num">Summa</th></tr></thead>
+    <tbody>{% for p in payments %}
+      <tr><td>#{{ p.receipt_no }}</td><td>{{ p.paid_on|date:"d.m.Y" }}</td><td>{{ p.group }}</td>
+          <td>{{ p.get_method_display }}</td><td>{{ p.note }}</td><td class="num">{{ p.amount|money }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% include "partials/pagination.html" with page=payments %}
+  {% else %}<div class="empty">To'lovlar tarixi bo'sh</div>{% endif %}
+</div>
+{% endblock %}

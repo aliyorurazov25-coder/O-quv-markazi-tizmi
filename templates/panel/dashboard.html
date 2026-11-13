@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load center_tags %}
+{% block title %}Bosh sahifa{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Bosh sahifa</h1>
+  <div class="actions-inline">
+    <a class="btn" href="{% url 'panel:payment_create' %}">+ To'lov qabul qilish</a>
+    <a class="btn secondary" href="{% url 'panel:student_create' %}">+ O'quvchi</a>
+  </div>
+</div>
+
+<div class="stats">
+  <a class="stat" href="{% url 'panel:students' %}"><div class="label">Faol o'quvchilar</div><div class="value">{{ stats.students }}</div></a>
+  <a class="stat" href="{% url 'panel:groups' %}"><div class="label">Faol guruhlar</div><div class="value">{{ stats.groups }}</div></a>
+  <a class="stat" href="{% url 'panel:subjects' %}"><div class="label">Fanlar / Kurslar</div><div class="value">{{ stats.subjects }} / {{ stats.courses }}</div></a>
+  <a class="stat" href="{% url 'panel:teachers' %}"><div class="label">O'qituvchilar</div><div class="value">{{ stats.teachers }}</div></a>
+  <div class="stat"><div class="label">Bugungi tushum</div><div class="value">{{ stats.today_income|money }}</div></div>
+  <div class="stat"><div class="label">Shu oy tushum</div><div class="value">{{ stats.month_income|money }}</div></div>
+  <a class="stat {% if stats.total_debt %}danger{% endif %}" href="{% url 'panel:debts' %}"><div class="label">Umumiy qarzdorlik ({{ stats.debtors }} kishi)</div><div class="value">{{ stats.total_debt|money }}</div></a>
+  <a class="stat {% if stats.pending %}warning{% endif %}" href="{% url 'panel:enrollments' %}"><div class="label">Yangi arizalar</div><div class="value">{{ stats.pending }}</div></a>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>Oylik tushum (so'nggi 6 oy)</h3>
+    {% if monthly %}
+      <div class="bars">
+        {% for m in monthly %}
+          <div class="bar" title="{{ m.total|money }}">
+            <span>{{ m.short }}</span>
+            <div class="bar-fill" style="height: {{ m.pct }}%"></div>
+            <span>{{ m.m|date:"m.Y" }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}<div class="empty">Hali to'lovlar yo'q</div>{% endif %}
+  </div>
+  <div class="card">
+    <h3>Eng katta qarzdorlar</h3>
+    {% if top_debts %}
+      <table><tbody>
+        {% for b in top_debts %}
+          <tr><td><a href="{% url 'panel:student_detail' b.student.pk %}">{{ b.student }}</a> <span class="muted">{{ b.group }}</span></td>
+              <td class="num text-danger">{{ b.debt|money }}</td></tr>
+        {% endfor %}
+      </tbody></table>
+    {% else %}<div class="empty">Qarzdorlar yo'q</div>{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h3>So'nggi to'lovlar</h3>
+  {% if recent_payments %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Sana</th><th>O'quvchi</th><th>Guruh</th><th class="num">Summa</th></tr></thead>
+    <tbody>{% for p in recent_payments %}
+      <tr><td><a href="{% url 'panel:payment_receipt' p.pk %}">{{ p.receipt_no }}</a></td><td>{{ p.paid_on|date:"d.m.Y" }}</td>
+          <td>{{ p.student }}</td><td>{{ p.group }}</td><td class="num">{{ p.amount|money }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">Hali to'lovlar yo'q</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}To'lov qabul qilish{% endblock %}
+{% block content %}
+<div class="page-head"><h1>To'lov qabul qilish</h1><a class="btn secondary" href="{% url 'panel:payments' %}">← Orqaga</a></div>
+<form method="post" class="card form-card" novalidate data-payment-form data-groups-url="{% url 'panel:student_groups_json' 0 %}">{% csrf_token %}
+  {% include "partials/form_fields.html" %}
+  <p class="muted" data-payment-hint></p>
+  <div class="actions-row">
+    <a class="btn secondary" href="{% url 'panel:payments' %}">Bekor qilish</a>
+    <button type="submit" class="btn">Qabul qilish va kvitansiya</button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}O'qituvchilar{% endblock %}
+{% block content %}
+<div class="page-head"><h1>O'qituvchilar</h1><a class="btn" href="{% url 'panel:teacher_create' %}">+ Yangi o'qituvchi</a></div>
+<div class="card">
+  {% if teachers %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>F.I.Sh.</th><th>Telefon</th><th>Login</th><th>Fanlar</th><th class="num">Faol guruhlar</th><th>Holat</th><th></th></tr></thead>
+    <tbody>{% for t in teachers %}
+      <tr class="{% if not t.is_active %}row-muted{% endif %}">
+        <td><b>{{ t.full_name }}</b></td>
+        <td>{{ t.phone|default:"—" }}</td>
+        <td>{{ t.email }}</td>
+        <td>{% for s in t.teacher_profile.subjects.all %}<span class="tag tag-finished">{{ s }}</span> {% empty %}—{% endfor %}</td>
+        <td class="num"><a href="{% url 'panel:groups' %}?teacher={{ t.pk }}">{{ t.group_count }}</a></td>
+        <td>{% if t.is_active %}<span class="tag tag-active">Faol</span>{% else %}<span class="tag tag-rejected">Nofaol</span>{% endif %}</td>
+        <td class="actions">
+          <a class="btn link" href="{% url 'panel:teacher_edit' t.pk %}">Tahrirlash</a>
+          <form method="post" action="{% url 'panel:teacher_toggle' t.pk %}" class="inline"
+                data-confirm="{% if t.is_active %}{{ t.full_name }} nofaol qilinsinmi? U tizimga kira olmaydi.{% else %}{{ t.full_name }} qayta faollashtirilsinmi?{% endif %}">{% csrf_token %}
+            <button class="btn link {% if t.is_active %}danger{% endif %}">{% if t.is_active %}Nofaol qilish{% else %}Faollashtirish{% endif %}</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">Hali o'qituvchilar qo'shilmagan</div>{% endif %}
+</div>
+{% endblock %}

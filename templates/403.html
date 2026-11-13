@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}Ruxsat yo'q{% endblock %}
+{% block content %}<div class="card empty"><h2>403 — Ruxsat yo'q</h2><p>Bu sahifani ko'rish uchun huquqingiz yetarli emas.</p><a class="btn" href="{% url 'home' %}">Bosh sahifaga</a></div>{% endblock %}
+{% block bare %}<div class="auth-wrap"><div class="auth-card center"><h2>403 — Ruxsat yo'q</h2><a class="btn" href="{% url 'home' %}">Bosh sahifaga</a></div></div>{% endblock %}

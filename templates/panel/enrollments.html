@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load center_tags %}
+{% block title %}Arizalar{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Arizalar va a'zoliklar</h1></div>
+<div class="card">
+  <form method="get" class="toolbar">
+    <select name="status" data-autosubmit>
+      {% for value, label in statuses %}<option value="{{ value }}" {% if value == status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      <option value="" {% if not status %}selected{% endif %}>Hammasi</option>
+    </select>
+  </form>
+  {% if page %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>O'quvchi</th><th>Guruh</th><th>Kurs</th><th>Sana</th><th>Holat</th><th></th></tr></thead>
+    <tbody>{% for e in page %}
+      <tr>
+        <td><a href="{% url 'panel:student_detail' e.student.pk %}">{{ e.student }}</a><br><small class="muted">{{ e.student.phone }}</small></td>
+        <td><a href="{% url 'panel:group_detail' e.group.pk %}">{{ e.group }}</a><br><small class="muted">{{ e.group.free_seats }} ta bo'sh joy</small></td>
+        <td>{{ e.group.course.name }}</td>
+        <td>{{ e.created_at|date:"d.m.Y H:i" }}</td>
+        <td>{{ e|status_tag }}</td>
+        <td class="actions">
+          {% if e.status == "pending" %}
+            <form method="post" action="{% url 'panel:enrollment_decide' e.pk 'approve' %}" class="inline approve-form">{% csrf_token %}
+              <input type="number" name="monthly_price" value="{{ e.group.course.monthly_price }}" min="0" title="Oylik narx (chegirma uchun o'zgartiring)" class="price-input">
+              <button class="btn sm success">Qabul qilish</button>
+            </form>
+            <form method="post" action="{% url 'panel:enrollment_decide' e.pk 'reject' %}" class="inline" data-confirm="Ariza rad etilsinmi?">{% csrf_token %}
+              <button class="btn sm secondary">Rad etish</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% include "partials/pagination.html" %}
+  {% else %}<div class="empty">Arizalar yo'q</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load center_tags %}
+{% block title %}{{ s.full_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ s.full_name }} {% if not s.is_active %}<span class="tag tag-rejected">Nofaol</span>{% endif %}</h1>
+  <div class="actions-inline">
+    <a class="btn" href="{% url 'panel:payment_create' %}?student={{ s.pk }}">+ To'lov</a>
+    <a class="btn secondary" href="{% url 'panel:student_edit' s.pk %}">Tahrirlash</a>
+    <form method="post" action="{% url 'panel:student_toggle' s.pk %}" class="inline"
+          data-confirm="{% if s.is_active %}{{ s.full_name }} nofaol qilinsinmi? Barcha guruhlardan chiqariladi va tizimga kira olmaydi. To'lov tarixi saqlanadi.{% else %}Qayta faollashtirilsinmi?{% endif %}">{% csrf_token %}
+      <button class="btn {% if s.is_active %}danger{% else %}secondary{% endif %}">{% if s.is_active %}Nofaol qilish{% else %}Faollashtirish{% endif %}</button>
+    </form>
+  </div>
+</div>
+
+<div class="card info-grid">
+  <div><span class="muted">Telefon</span><b>{{ s.phone|default:"—" }}</b></div>
+  <div><span class="muted">Email</span><b>{{ s.email }}</b></div>
+  <div><span class="muted">Ro'yxatdan o'tgan</span><b>{{ s.date_joined|date:"d.m.Y" }}</b></div>
+  <div><span class="muted">Oxirgi kirish</span><b>{{ s.last_login|date:"d.m.Y H:i"|default:"—" }}</b></div>
+  <div><span class="muted">Umumiy qarz</span><b class="{% if total_debt %}text-danger{% endif %}">{{ total_debt|money }}</b></div>
+</div>
+
+<div class="card"><h3>To'lov hisobi (guruhlar bo'yicha)</h3>{% include "partials/balances_table.html" %}</div>
+
+<div class="card">
+  <h3>A'zoliklar</h3>
+  {% if enrollments %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Guruh</th><th>Holat</th><th>Qabul</th><th>Chiqqan</th><th class="num">Oylik narx</th><th class="num">Davomat</th><th></th></tr></thead>
+    <tbody>{% for e in enrollments %}
+      <tr>
+        <td><a href="{% url 'panel:group_detail' e.group.pk %}">{{ e.group }}</a> <span class="muted">{{ e.group.course.name }}</span></td>
+        <td>{{ e|status_tag }}</td>
+        <td>{{ e.activated_on|date:"d.m.Y"|default:"—" }}</td>
+        <td>{{ e.ended_on|date:"d.m.Y"|default:"—" }}</td>
+        <td class="num">{% if e.monthly_price is not None %}{{ e.monthly_price|money }}{% else %}—{% endif %}</td>
+        <td class="num">{% if e.rate is None %}—{% else %}{{ e.rate }}%{% endif %}</td>
+        <td class="actions">{% if e.status == "active" %}
+          <form method="post" action="{% url 'panel:enrollment_finish' e.pk %}" class="inline" data-confirm="Guruhdan chiqarilsinmi?">{% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.path }}"><button class="btn link danger">Chiqarish</button></form>
+        {% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">A'zoliklar yo'q</div>{% endif %}
+</div>
+
+<div class="card">
+  <h3>To'lovlar</h3>
+  {% if payments %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Sana</th><th>Guruh</th><th>Usul</th><th>Qabul qildi</th><th class="num">Summa</th></tr></thead>
+    <tbody>{% for p in payments %}
+      <tr class="{% if p.is_cancelled %}row-cancelled{% endif %}">
+        <td><a href="{% url 'panel:payment_receipt' p.pk %}">{{ p.receipt_no }}</a></td>
+        <td>{{ p.paid_on|date:"d.m.Y" }}</td><td>{{ p.group }}</td><td>{{ p.get_method_display }}</td>
+        <td>{{ p.received_by|default:"—" }}</td>
+        <td class="num">{{ p.amount|money }}{% if p.is_cancelled %} <span class="tag tag-rejected">bekor</span>{% endif %}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">To'lovlar yo'q</div>{% endif %}
+</div>
+{% endblock %}

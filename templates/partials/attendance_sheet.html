@@ -1,0 +1,44 @@
+{% if not groups %}
+  <div class="card empty">{% if user.is_teacher %}Sizga hali guruh biriktirilmagan{% else %}Avval guruh yarating{% endif %}</div>
+{% else %}
+<div class="card">
+  <form method="get" class="toolbar">
+    <select name="group" data-autosubmit>
+      {% for g in groups %}<option value="{{ g.pk }}" {% if g.pk == group.pk %}selected{% endif %}>{{ g.name }} — {{ g.course.name }}</option>{% endfor %}
+    </select>
+    <input type="date" name="date" value="{{ day|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" min="{{ group.start_date|date:'Y-m-d' }}" data-autosubmit>
+    <noscript><button class="btn secondary">Ko'rsatish</button></noscript>
+  </form>
+
+  {% if not editable %}<div class="alert warning">{{ reason }}</div>{% endif %}
+  {% if not rows %}
+    <div class="empty">Bu sanada guruhda faol o'quvchi yo'q</div>
+  {% else %}
+    <p class="muted">{% if marked %}Bu sana uchun davomat belgilangan{% if editable %} — tahrirlashingiz mumkin{% endif %}.{% else %}Davomat hali belgilanmagan. Har bir o'quvchi uchun holatni tanlang.{% endif %}</p>
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="group" value="{{ group.pk }}">
+      <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+      <div class="table-wrap"><table class="att-table">
+        <thead><tr><th>O'quvchi</th>{% for value, label in statuses %}<th class="center">{{ label }}</th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr>
+            <td>{{ r.student.full_name }}</td>
+            {% for value, label in statuses %}
+              <td class="center"><input type="radio" name="status_{{ r.student.pk }}" value="{{ value }}" aria-label="{{ label }}"
+                {% if r.status == value %}checked{% endif %} {% if not editable %}disabled{% endif %} required></td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% if editable %}
+        <div class="actions-row">
+          <button type="button" class="btn secondary" data-mark-all="present">Hammasi keldi</button>
+          <button type="submit" class="btn">Davomatni saqlash</button>
+        </div>
+      {% endif %}
+    </form>
+  {% endif %}
+</div>
+{% endif %}

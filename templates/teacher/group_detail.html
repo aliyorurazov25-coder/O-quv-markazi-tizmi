@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ group.name }}</h1>
+  <div class="actions-inline">
+    <a class="btn" href="{% url 'teacher:attendance' %}?group={{ group.pk }}">Davomat qilish</a>
+    <a class="btn secondary" href="{% url 'teacher:dashboard' %}">← Guruhlarim</a>
+  </div>
+</div>
+<div class="card info-grid">
+  <div><span class="muted">Kurs</span><b>{{ group.course.name }}</b></div>
+  <div><span class="muted">Jadval</span><b>{{ group.schedule_display }}</b></div>
+  <div><span class="muted">Boshlanish</span><b>{{ group.start_date|date:"d.m.Y" }}</b></div>
+  <div><span class="muted">Xona</span><b>{{ group.room|default:"—" }}</b></div>
+</div>
+<div class="grid-2">
+  <div class="card">
+    <h3>O'quvchilar ({{ rows|length }})</h3>
+    {% if rows %}
+    <table><thead><tr><th>F.I.Sh.</th><th>Telefon</th><th class="num">Davomat</th></tr></thead>
+      <tbody>{% for r in rows %}
+        <tr><td>{{ r.student.full_name }}</td><td>{{ r.student.phone|default:"—" }}</td>
+            <td class="num {% if r.rate is not None and r.rate < 70 %}text-danger{% endif %}">{% if r.rate is None %}—{% else %}{{ r.rate }}%{% endif %}</td></tr>
+      {% endfor %}</tbody></table>
+    {% else %}<div class="empty">Guruhda hali o'quvchi yo'q</div>{% endif %}
+  </div>
+  <div class="card">
+    <h3>Oxirgi darslar</h3>
+    {% if recent %}
+    <table><thead><tr><th>Sana</th><th class="num">Keldi</th></tr></thead>
+      <tbody>{% for d in recent %}
+        <tr><td><a href="{% url 'teacher:attendance' %}?group={{ group.pk }}&date={{ d.date|date:'Y-m-d' }}">{{ d.date|date:"d.m.Y" }}</a></td>
+            <td class="num">{{ d.came }} / {{ d.total }}</td></tr>
+      {% endfor %}</tbody></table>
+    {% else %}<div class="empty">Hali davomat qilinmagan</div>{% endif %}
+  </div>
+</div>
+{% endblock %}

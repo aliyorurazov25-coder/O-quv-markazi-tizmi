@@ -1,0 +1,42 @@
+{% load static %}<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} — {{ CENTER_NAME }}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body>
+{% if user.is_authenticated and nav_items %}
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div>{{ CENTER_NAME }}<small>{{ role_label }}</small></div>
+        <button class="menu-toggle" type="button" data-toggle-menu aria-label="Menyu">☰</button>
+      </div>
+      <nav class="nav">
+        {% for it in nav_items %}
+          <a href="{{ it.url }}" class="{% if it.active %}active{% endif %}">
+            <span>{{ it.label }}</span>{% if it.badge %}<span class="badge">{{ it.badge }}</span>{% endif %}
+          </a>
+        {% endfor %}
+      </nav>
+      <div class="user-box">
+        <b>{{ user.full_name }}</b>
+        <span class="muted">{{ user.email }}</span>
+        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+          <button class="btn link inverse" type="submit">Chiqish</button>
+        </form>
+      </div>
+    </aside>
+    <main class="main">
+      {% include "partials/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+{% else %}
+  {% block bare %}{% endblock %}
+{% endif %}
+</body>
+</html>

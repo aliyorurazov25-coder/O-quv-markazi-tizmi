@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load center_tags %}
+{% block title %}Kurslar{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Kurslar</h1><a class="btn" href="{% url 'panel:course_create' %}{% if subject_id %}?subject={{ subject_id }}{% endif %}">+ Yangi kurs</a></div>
+<div class="card">
+  <form method="get" class="toolbar">
+    <select name="subject" data-autosubmit>
+      <option value="">Barcha fanlar</option>
+      {% for s in subjects %}<option value="{{ s.pk }}" {% if s.pk|stringformat:"s" == subject_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </form>
+  {% if courses %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Kurs</th><th>Fan</th><th class="num">Oylik narx</th><th>Davomiyligi</th><th class="num">Faol guruhlar</th><th>Holat</th><th></th></tr></thead>
+    <tbody>{% for c in courses %}
+      <tr class="{% if not c.is_active %}row-muted{% endif %}">
+        <td><b>{{ c.name }}</b><br><small class="muted">{{ c.description|truncatechars:60 }}</small></td>
+        <td>{{ c.subject }}</td>
+        <td class="num">{{ c.monthly_price|money }}</td>
+        <td>{{ c.duration_months }} oy</td>
+        <td class="num">{{ c.group_count }}</td>
+        <td>{% if c.is_active %}<span class="tag tag-active">Faol</span>{% else %}<span class="tag tag-finished">Nofaol</span>{% endif %}</td>
+        <td class="actions"><a class="btn link" href="{% url 'panel:course_edit' c.pk %}">Tahrirlash</a></td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">Kurslar topilmadi</div>{% endif %}
+</div>
+{% endblock %}

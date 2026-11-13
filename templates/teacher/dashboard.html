@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Guruhlarim{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Xush kelibsiz, {{ user.get_short_name }}!</h1>
+  <div>{% for s in subjects %}<span class="tag tag-finished">{{ s }}</span> {% endfor %}</div>
+</div>
+<div class="stats">
+  <div class="stat"><div class="label">Guruhlarim</div><div class="value">{{ groups|length }}</div></div>
+  <div class="stat"><div class="label">Jami o'quvchilar</div><div class="value">{{ total_students }}</div></div>
+</div>
+<div class="card">
+  <h3>Guruhlar</h3>
+  {% if groups %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Guruh</th><th>Fan / Kurs</th><th>Jadval</th><th>Xona</th><th class="num">O'quvchilar</th><th>Oxirgi dars</th><th></th></tr></thead>
+    <tbody>{% for g in groups %}
+      <tr>
+        <td><a href="{% url 'teacher:group_detail' g.pk %}"><b>{{ g.name }}</b></a></td>
+        <td>{{ g.course.subject }}<br><small class="muted">{{ g.course.name }}</small></td>
+        <td>{{ g.schedule_display }}</td>
+        <td>{{ g.room|default:"—" }}</td>
+        <td class="num">{{ g.active_students }} / {{ g.capacity }}</td>
+        <td>{{ g.last_lesson|date:"d.m.Y"|default:"—" }}</td>
+        <td class="actions"><a class="btn sm" href="{% url 'teacher:attendance' %}?group={{ g.pk }}">Davomat</a></td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">Sizga hali guruh biriktirilmagan</div>{% endif %}
+</div>
+{% endblock %}

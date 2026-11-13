@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Fanlar{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Fanlar</h1><a class="btn" href="{% url 'panel:subject_create' %}">+ Yangi fan</a></div>
+<div class="card">
+  {% if subjects %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Fan</th><th>Tavsif</th><th class="num">Kurslar</th><th class="num">O'qituvchilar</th><th class="num">Faol o'quvchilar</th><th>Holat</th><th></th></tr></thead>
+    <tbody>{% for s in subjects %}
+      <tr class="{% if not s.is_active %}row-muted{% endif %}">
+        <td><b>{{ s.name }}</b></td>
+        <td>{{ s.description|truncatechars:60 }}</td>
+        <td class="num"><a href="{% url 'panel:courses' %}?subject={{ s.pk }}">{{ s.course_count }}</a></td>
+        <td class="num">{{ s.teacher_count }}</td>
+        <td class="num">{{ s.student_count }}</td>
+        <td>{% if s.is_active %}<span class="tag tag-active">Faol</span>{% else %}<span class="tag tag-finished">Nofaol</span>{% endif %}</td>
+        <td class="actions">
+          <a class="btn link" href="{% url 'panel:subject_edit' s.pk %}">Tahrirlash</a>
+          {% if not s.course_count %}
+            <form method="post" action="{% url 'panel:subject_delete' s.pk %}" class="inline" data-confirm="&quot;{{ s.name }}&quot; fanini o'chirasizmi?">{% csrf_token %}
+              <button class="btn link danger">O'chirish</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">Hali fanlar qo'shilmagan</div>{% endif %}
+</div>
+{% endblock %}

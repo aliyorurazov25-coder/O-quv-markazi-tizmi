@@ -1,0 +1,27 @@
+{% load center_tags %}
+{% if balances %}
+<div class="table-wrap"><table>
+  <thead><tr>
+    {% if show_student %}<th>O'quvchi</th>{% endif %}
+    <th>Guruh</th><th class="num">Oylar</th><th class="num">To'lanishi kerak</th><th class="num">To'langan</th><th class="num">Qarz / ortiqcha</th>
+  </tr></thead>
+  <tbody>
+  {% for b in balances %}
+    <tr>
+      {% if show_student %}<td>{{ b.student }}</td>{% endif %}
+      <td>{{ b.group }} <span class="muted">({{ b.group.course.name }})</span>{% if not b.is_active %} <span class="tag tag-finished">yakunlangan</span>{% endif %}</td>
+      <td class="num">{{ b.months }}</td>
+      <td class="num">{{ b.due|money }}</td>
+      <td class="num">{{ b.paid|money }}</td>
+      <td class="num">
+        {% if b.debt %}<b class="text-danger">−{{ b.debt|money }}</b>
+        {% elif b.credit %}<span class="text-success">+{{ b.credit|money }}</span>
+        {% else %}<span class="tag tag-active">To'langan</span>{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+  <div class="empty">Hali to'lov hisobi yo'q</div>
+{% endif %}

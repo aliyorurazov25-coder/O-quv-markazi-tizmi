@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Kirish{% endblock %}
+{% block bare %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h1>{{ CENTER_NAME }}</h1>
+    <p class="sub">Boshqaruv tizimiga kirish</p>
+    {% include "partials/messages.html" %}
+    <form method="post" novalidate>{% csrf_token %}
+      {% include "partials/form_fields.html" %}
+      <button class="btn block" type="submit">Kirish</button>
+    </form>
+    {% if allow_registration %}
+      <p class="center muted">Akkauntingiz yo'qmi? <a href="{% url 'accounts:register' %}">Ro'yxatdan o'ting</a></p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

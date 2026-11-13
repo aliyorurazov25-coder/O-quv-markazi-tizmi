@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Guruhlar{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Guruhlar</h1><a class="btn" href="{% url 'panel:group_create' %}">+ Yangi guruh</a></div>
+<div class="card">
+  <form method="get" class="toolbar">
+    <select name="show" data-autosubmit>
+      <option value="active" {% if show == "active" %}selected{% endif %}>Faol guruhlar</option>
+      <option value="archived" {% if show == "archived" %}selected{% endif %}>Arxiv</option>
+    </select>
+    <select name="teacher" data-autosubmit>
+      <option value="">Barcha o'qituvchilar</option>
+      {% for t in teachers %}<option value="{{ t.pk }}" {% if t.pk|stringformat:"s" == teacher_id %}selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+    </select>
+  </form>
+  {% if groups %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Guruh</th><th>Fan / Kurs</th><th>O'qituvchi</th><th>Jadval</th><th>Boshlanish</th><th class="num">O'quvchilar</th></tr></thead>
+    <tbody>{% for g in groups %}
+      <tr>
+        <td><a href="{% url 'panel:group_detail' g.pk %}"><b>{{ g.name }}</b></a>{% if g.room %}<br><small class="muted">Xona: {{ g.room }}</small>{% endif %}</td>
+        <td>{{ g.course.subject }}<br><small class="muted">{{ g.course.name }}</small></td>
+        <td>{{ g.teacher|default:"—" }}</td>
+        <td>{{ g.schedule_display }}</td>
+        <td>{{ g.start_date|date:"d.m.Y" }}</td>
+        <td class="num">{{ g.active_students }} / {{ g.capacity }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">Guruhlar topilmadi</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load center_tags %}
+{% block title %}{{ group.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ group.name }} {% if group.is_archived %}<span class="tag tag-finished">Arxivlangan</span>{% endif %}</h1>
+  <div class="actions-inline">
+    <a class="btn secondary" href="{% url 'panel:attendance' %}?group={{ group.pk }}">Davomat</a>
+    <a class="btn secondary" href="{% url 'panel:group_edit' group.pk %}">Tahrirlash</a>
+    <form method="post" action="{% url 'panel:group_archive' group.pk %}" class="inline"
+          data-confirm="{% if group.is_archived %}Guruh arxivdan chiqarilsinmi?{% else %}Guruh arxivlansinmi? Barcha faol o'quvchilar bugungi sana bilan guruhdan chiqariladi (qarz hisobi to'xtaydi).{% endif %}">{% csrf_token %}
+      <button class="btn {% if group.is_archived %}secondary{% else %}danger{% endif %}">{% if group.is_archived %}Arxivdan chiqarish{% else %}Arxivlash{% endif %}</button>
+    </form>
+  </div>
+</div>
+
+<div class="card info-grid">
+  <div><span class="muted">Fan</span><b>{{ group.course.subject }}</b></div>
+  <div><span class="muted">Kurs</span><b>{{ group.course.name }}</b></div>
+  <div><span class="muted">O'qituvchi</span><b>{{ group.teacher|default:"—" }}</b></div>
+  <div><span class="muted">Jadval</span><b>{{ group.schedule_display }}</b></div>
+  <div><span class="muted">Boshlanish</span><b>{{ group.start_date|date:"d.m.Y" }}</b></div>
+  <div><span class="muted">Joylar</span><b>{{ rows|length }} / {{ group.capacity }}</b></div>
+  <div><span class="muted">Kurs narxi</span><b>{{ group.course.monthly_price|money }}</b></div>
+  <div><span class="muted">Xona</span><b>{{ group.room|default:"—" }}</b></div>
+</div>
+
+<div class="card">
+  <h3>Faol o'quvchilar</h3>
+  {% if rows %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>O'quvchi</th><th>Telefon</th><th>Qabul qilingan</th><th class="num">Oylik narx</th><th class="num">Davomat</th><th class="num">Qarz</th><th></th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr>
+        <td><a href="{% url 'panel:student_detail' r.e.student.pk %}">{{ r.e.student }}</a></td>
+        <td>{{ r.e.student.phone|default:"—" }}</td>
+        <td>{{ r.e.activated_on|date:"d.m.Y" }}</td>
+        <td class="num">{{ r.e.monthly_price|money }}{% if r.e.monthly_price != group.course.monthly_price %} <span class="tag tag-pending">chegirma</span>{% endif %}</td>
+        <td class="num">{% if r.rate is None %}—{% else %}{{ r.rate }}%{% endif %}</td>
+        <td class="num">{% if r.balance.debt %}<span class="text-danger">{{ r.balance.debt|money }}</span>{% else %}—{% endif %}</td>
+        <td class="actions">
+          <a class="btn link" href="{% url 'panel:payment_create' %}?student={{ r.e.student.pk }}&group={{ group.pk }}">To'lov</a>
+          <form method="post" action="{% url 'panel:enrollment_finish' r.e.pk %}" class="inline"
+                data-confirm="{{ r.e.student }} guruhdan chiqarilsinmi? Qarz hisobi bugun to'xtaydi, mavjud qarz saqlanadi.">{% csrf_token %}
+            <button class="btn link danger">Chiqarish</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty">Guruhda hali o'quvchi yo'q</div>{% endif %}
+
+  {% if not group.is_archived %}
+  <form method="post" class="add-row" novalidate>{% csrf_token %}
+    <h4>O'quvchi qo'shish</h4>
+    {% include "partials/form_fields.html" with form=add_form %}
+    <button class="btn">Guruhga qo'shish</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if history %}
+<div class="card">
+  <h3>A'zoliklar tarixi</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>O'quvchi</th><th>Holat</th><th>Qabul</th><th>Chiqqan</th><th class="num">Narx</th></tr></thead>
+    <tbody>{% for e in history %}
+      <tr><td>{{ e.student }}</td><td>{{ e|status_tag }}</td><td>{{ e.activated_on|date:"d.m.Y"|default:"—" }}</td>
+          <td>{{ e.ended_on|date:"d.m.Y"|default:"—" }}</td><td class="num">{% if e.monthly_price is not None %}{{ e.monthly_price|money }}{% else %}—{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

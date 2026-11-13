@@ -1,0 +1,127 @@
+# O'quv markazi tizimi
+
+O'quv markazini boshqarish uchun veb-tizim. Uchta panel bor: **Admin**, **O'qituvchi** va **O'quvchi** (shaxsiy kabinet).
+
+## Texnologiyalar
+
+| Qatlam | Texnologiya |
+|---|---|
+| Til | Python 3.12+ |
+| Framework | Django 5.2 LTS (xavfsizlik yangilanishlari 2028-yil apreligacha) |
+| Ma'lumotlar bazasi | SQLite (WAL rejimi); kelajakda PostgreSQL'ga o'tish faqat sozlamani o'zgartirish bilan |
+| Server | waitress (production WSGI), whitenoise (statik fayllar) |
+| Interfeys | Django shablonlari (server tomonida), minimal JavaScript |
+
+## Ishga tushirish
+
+**Eng oson yo'l:** `Ishga tushirish.bat` faylini ikki marta bosing. Birinchi marta u virtual muhit yaratadi va kutubxonalarni o'rnatadi, keyin brauzerda **http://localhost:8000** ni ochadi.
+
+Qo'lda ishga tushirish:
+
+```bash
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python run.py
+```
+
+Birinchi ishga tushirishda avtomatik bajariladi:
+- `.env` fayli tasodifiy `SECRET_KEY` bilan yaratiladi
+- ma'lumotlar bazasi tuziladi, 12 ta standart fan qo'shiladi
+- admin yaratiladi: `admin@markaz.uz` / `admin123`. **Birinchi kirishda parolni almashtirish majburiy.**
+
+Barcha sozlamalar `.env` faylida, har birining izohi bor.
+
+## Rollar
+
+**Admin:** statistika, arizalar (chegirma narx bilan qabul qilish), o'quvchilar, guruhlar, fanlar, kurslar, o'qituvchilar, to'lovlar (kvitansiya chop etish, bekor qilish), qarzdorlar, davomat, audit jurnali, CSV/Excel eksport.
+
+**O'qituvchi:** faqat o'z guruhlari, o'quvchilar davomat foizi, davomat belgilash (oxirgi `ATTENDANCE_EDIT_DAYS` kun ichida).
+
+**O'quvchi:** kurslarni fan bo'yicha ko'rish va ariza topshirish, guruhlarim, to'lov hisobi va qarz, davomat tarixi.
+
+Barcha rollar profilni tahrirlay va parolni almashtira oladi.
+
+## Biznes qoidalari
+
+### Qarzdorlik (`center/services/billing.py`)
+- Hisob guruh boshlangan sana yoki o'quvchi qabul qilingan sanadan (qaysi biri keyin bo'lsa) boshlanadi. Har oyning shu kunida yangi oylik to'lov muddati keladi.
+- **Narx qabul qilingan paytda a'zolikka yoziladi.** Kurs narxi keyin o'zgarsa, mavjud o'quvchilarga ta'sir qilmaydi. Admin qabul qilishda chegirma narx qo'ya oladi.
+- Guruhdan chiqqan o'quvchining hisobi to'xtaydi, qarzi saqlanadi. **Qayta qo'shilsa, yangi davr ochiladi va eski qarz yo'qolmaydi.**
+- Bitta guruh bo'yicha jami oylar kurs davomiyligidan oshmaydi.
+- Ortiqcha to'lov "ortiqcha" sifatida ko'rinadi.
+
+### Ma'lumotlar o'chirilmaydi
+- **To'lov** bekor qilinadi (sabab, kim va qachon yoziladi), o'chirilmaydi.
+- **O'quvchi** nofaol qilinadi: guruhlardan chiqariladi, tizimga kira olmaydi, tarixi saqlanadi.
+- **Guruh** arxivlanadi.
+- Bog'liq yozuvlar ma'lumotlar bazasi darajasida `PROTECT` bilan himoyalangan.
+
+### A'zolik holatlari
+`Kutilmoqda → Faol / Rad etilgan`, `Faol → Tugatgan`. Boshqa o'tishlarga ruxsat yo'q: masalan, faol a'zolikni "rad etib" qarzni yo'qotib bo'lmaydi.
+
+### Davomat
+Har bir o'quvchi uchun holat (Keldi / Kechikdi / Sababli / Kelmadi) **aniq tanlanishi shart**, standart qiymat yo'q. Kelajak sanaga va guruh boshlanishidan oldingi sanaga davomat qilib bo'lmaydi.
+
+## Xavfsizlik
+
+| Himoya | Tafsilot |
+|---|---|
+| Parollar | PBKDF2 xesh, kamida 8 belgi, oddiy va faqat raqamli parollar rad etiladi |
+| Kirish cheklovi | Faqat **xato** urinishlar sanaladi, kalit (IP + email). Bitta Wi-Fi dagi boshqa foydalanuvchilar bloklanmaydi |
+| Sessiyalar | 8 soat, brauzer yopilganda tugaydi. Parol almashtirilganda boshqa qurilmalardagi sessiyalar bekor bo'ladi |
+| CSRF, XSS | Django CSRF himoyasi, shablonlarda avtomatik escape, `Content-Security-Policy` (inline skript taqiqlangan) |
+| Sarlavhalar | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`; HTTPS rejimida HSTS va secure cookie |
+| Maxfiy kalit | `SECRET_KEY` bo'lmasa server **ishga tushmaydi** (standart kalit bilan ishlamaydi) |
+| Audit | Kirish, to'lov, bekor qilish, davomat va boshqa amallar o'zgartirib bo'lmaydigan jurnalga yoziladi |
+| Bog'liqliklar | Versiyalar `requirements.txt` da qat'iy belgilangan, `pip-audit` bilan tekshiriladi |
+
+## Texnik xizmat
+
+```bash
+# Testlar (39 ta)
+.venv\Scripts\python manage.py test
+
+# Zaxira nusxa (server ishlab turganda ham xavfsiz; oxirgi 30 tasi saqlanadi)
+.venv\Scripts\python manage.py backup
+
+# Bog'liqliklardagi zaifliklarni tekshirish
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m pip_audit -r requirements.txt
+```
+
+Zaxira nusxani har kuni avtomatik olish uchun Windows "Task Scheduler" da quyidagi buyruqni rejalashtiring:
+`<loyiha>\.venv\Scripts\python.exe <loyiha>\manage.py backup`
+
+Loglar `logs/app.log` faylida (5 MB dan aylanadi, 5 ta fayl saqlanadi).
+
+Texnik zaxira interfeys: `/django-admin/` (faqat superuser uchun).
+
+## Lokal tarmoqda ishlatish
+
+Markazdagi boshqa kompyuterlar ham kirishi uchun `.env` da:
+
+```
+HOST=0.0.0.0
+ALLOWED_HOSTS=localhost,127.0.0.1,192.168.1.10   # shu kompyuterning IP manzili
+```
+
+Windows Firewall'da 8000-portga ruxsat bering. Boshqa kompyuterlardan `http://192.168.1.10:8000` manzili orqali kiriladi.
+
+## Loyiha tuzilmasi
+
+```
+config/            Django sozlamalari, URL'lar, CSP middleware
+accounts/          Foydalanuvchi modeli (email bilan kirish), kirish cheklovi, profil, parol
+center/
+  models.py        Fan, Kurs, Guruh, A'zolik, To'lov, Davomat, Audit
+  services/        Biznes mantiq: billing (qarz), attendance (davomat), audit
+  views/           admin_panel, teacher_panel, student_panel, exports (CSV)
+  forms.py         Server tomonida validatsiya
+  tests/           Avtomatik testlar
+templates/         HTML shablonlar
+static/            CSS va JS
+run.py             Ishga tushirish skripti
+data/              Ma'lumotlar bazasi (git'ga kirmaydi)
+backups/           Zaxira nusxalar (git'ga kirmaydi)
+eski_versiya_nodejs/  Oldingi Node.js versiyasi (arxiv, kerak bo'lmasa o'chirish mumkin)
+```

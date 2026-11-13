@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Audit jurnali{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Audit jurnali</h1></div>
+<div class="card">
+  <p class="muted">Tizimdagi barcha muhim amallar: kim, qachon, nima qildi va qaysi IP manzildan. Yozuvlarni o'zgartirib yoki o'chirib bo'lmaydi.</p>
+  <form method="get" class="toolbar">
+    <select name="action" data-autosubmit><option value="">Barcha amallar</option>
+      {% for a in actions %}<option value="{{ a }}" {% if a == action %}selected{% endif %}>{{ a }}</option>{% endfor %}
+    </select>
+  </form>
+  {% if page %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Vaqt</th><th>Foydalanuvchi</th><th>Amal</th><th>Tavsif</th><th>IP</th></tr></thead>
+    <tbody>{% for a in page %}
+      <tr><td>{{ a.created_at|date:"d.m.Y H:i:s" }}</td><td>{{ a.actor|default:"—" }}</td><td><code>{{ a.action }}</code></td>
+          <td class="wrap">{{ a.description }}</td><td>{{ a.ip|default:"" }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% include "partials/pagination.html" %}
+  {% else %}<div class="empty">Yozuvlar yo'q</div>{% endif %}
+</div>
+{% endblock %}

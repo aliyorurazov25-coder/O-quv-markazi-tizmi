@@ -1,0 +1,18 @@
+# Maxfiy sozlamalar va ma'lumotlar
+.env
+data/
+logs/
+backups/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+staticfiles/
+
+# Eski Node.js versiyasi (arxiv)
+eski_versiya_nodejs/
+
+# IDE
+.vscode/
+.idea/

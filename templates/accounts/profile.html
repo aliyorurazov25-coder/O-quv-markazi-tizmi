@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Profil{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Profil</h1></div>
+<div class="grid-2">
+  <form method="post" class="card" novalidate>{% csrf_token %}
+    <h3>Shaxsiy ma'lumotlar</h3>
+    {% include "partials/form_fields.html" %}
+    <div class="field"><label>Email (login)</label><input value="{{ user.email }}" disabled></div>
+    <div class="field"><label>Rol</label><input value="{{ user.get_role_display }}" disabled></div>
+    <button class="btn" type="submit">Saqlash</button>
+  </form>
+  <div class="card">
+    <h3>Xavfsizlik</h3>
+    <p class="muted">Oxirgi kirish: {{ user.last_login|date:"d.m.Y H:i"|default:"—" }}</p>
+    <p>Parolni almashtirsangiz, boshqa barcha qurilmalardagi sessiyalar avtomatik yopiladi.</p>
+    <a class="btn secondary" href="{% url 'accounts:password_change' %}">Parolni almashtirish</a>
+  </div>
+</div>
+{% endblock %}

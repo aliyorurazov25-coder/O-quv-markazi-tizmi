@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load center_tags %}
+{% block title %}To'lovni bekor qilish{% endblock %}
+{% block content %}
+<div class="page-head"><h1>To'lovni bekor qilish</h1><a class="btn secondary" href="{% url 'panel:payments' %}">← Orqaga</a></div>
+<div class="card form-card">
+  <p>Kvitansiya <b>#{{ p.receipt_no }}</b>: {{ p.student }}, {{ p.group }}, <b>{{ p.amount|money }}</b>, {{ p.paid_on|date:"d.m.Y" }}</p>
+  <div class="alert warning">To'lov o'chirilmaydi — "bekor qilingan" deb belgilanadi va qarz hisobidan chiqariladi.
+    Kim, qachon va nima sababdan bekor qilgani audit jurnaliga yoziladi.</div>
+  <form method="post" novalidate>{% csrf_token %}
+    {% include "partials/form_fields.html" %}
+    <button class="btn danger" type="submit">Bekor qilish</button>
+  </form>
+</div>
+{% endblock %}

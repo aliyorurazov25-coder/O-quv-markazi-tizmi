@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load center_tags %}
+{% block title %}Bosh sahifa{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Xush kelibsiz, {{ user.get_short_name }}!</h1></div>
+{% if debt %}
+  <div class="alert error"><b>Sizda {{ debt|money }} miqdorida qarzdorlik bor.</b> Iltimos, markaz administratsiyasiga murojaat qiling.</div>
+{% endif %}
+<div class="stats">
+  <div class="stat"><div class="label">Faol guruhlarim</div><div class="value">{{ active|length }}</div></div>
+  <div class="stat"><div class="label">Davomat</div><div class="value">{% if rate is None %}—{% else %}{{ rate }}%{% endif %}</div></div>
+  <div class="stat"><div class="label">Jami to'langan</div><div class="value">{{ paid|money }}</div></div>
+  <div class="stat {% if debt %}danger{% endif %}"><div class="label">Qarz</div><div class="value">{{ debt|money }}</div></div>
+</div>
+<div class="card">
+  <h3>Mening guruhlarim</h3>
+  {% if active %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Fan</th><th>Kurs</th><th>Guruh</th><th>O'qituvchi</th><th>Jadval</th><th>Xona</th></tr></thead>
+    <tbody>{% for e in active %}
+      <tr><td>{{ e.group.course.subject }}</td><td>{{ e.group.course.name }}</td><td>{{ e.group.name }}</td>
+          <td>{{ e.group.teacher|default:"—" }}</td><td>{{ e.group.schedule_display }}</td><td>{{ e.group.room|default:"—" }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}
+    <div class="empty">Siz hali hech qaysi guruhda emassiz. <a href="{% url 'student:courses' %}">Kurslar</a> bo'limidan ariza topshiring.</div>
+  {% endif %}
+  {% if pending %}<p class="muted">Kutilayotgan arizalar: {{ pending }}</p>{% endif %}
+</div>
+{% endblock %}
