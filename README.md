@@ -8,7 +8,7 @@ O'quv markazini boshqarish uchun veb-tizim. Uchta panel bor: **Admin**, **O'qitu
 |---|---|
 | Til | Python 3.12+ |
 | Framework | Django 5.2 LTS (xavfsizlik yangilanishlari 2028-yil apreligacha) |
-| Ma'lumotlar bazasi | SQLite (WAL rejimi); kelajakda PostgreSQL'ga o'tish faqat sozlamani o'zgartirish bilan |
+| Ma'lumotlar bazasi | **Microsoft SQL Server** (asosiy) yoki SQLite (o'rnatishsiz variant) — `.env` dagi `DB_ENGINE` |
 | Server | waitress (production WSGI), whitenoise (statik fayllar) |
 | Interfeys | Django shablonlari (server tomonida), minimal JavaScript |
 
@@ -32,6 +32,39 @@ Birinchi ishga tushirishda avtomatik bajariladi:
 Tizimga **login** va parol bilan kiriladi. Qulaylik uchun login o'rniga email ham yozish mumkin. Email ixtiyoriy.
 
 Barcha sozlamalar `.env` faylida, har birining izohi bor.
+
+## Ma'lumotlar bazasi: SQL Server
+
+Tizim **Microsoft SQL Server** dagi `OquvMarkazi` bazasida ishlaydi (`.env`: `DB_ENGINE=mssql`).
+
+**SSMS orqali ulanish:**
+1. SQL Server Management Studio → **Connect** → Database Engine
+2. Server name: `localhost` · Authentication: **Windows Authentication**
+3. Databases → **OquvMarkazi** → Tables
+
+| Jadval | Nima saqlanadi |
+|---|---|
+| `accounts_user` | Foydalanuvchilar (admin, o'qituvchi, o'quvchi) |
+| `center_subject` / `center_course` / `center_group` | Fanlar / kurslar / guruhlar |
+| `center_enrollment` | Guruhga a'zoliklar (narx, qabul va chiqish sanalari) |
+| `center_payment` | To'lovlar (bekor qilinganlari ham) |
+| `center_attendance` | Davomat |
+| `center_auditlog` | Audit jurnali |
+
+Ma'lumotlarni **SSMS'da faqat o'qing** (`SELECT`). O'zgartirishlarni admin panel orqali qiling — aks holda audit
+jurnali va qarz hisobi chetlab o'tiladi.
+
+Baza sozlamalari: collation `Latin1_General_100_CI_AS` (katta-kichik harfga sezgir emas), `READ_COMMITTED_SNAPSHOT ON`,
+recovery model `SIMPLE`.
+
+**Zaxira nusxa:** `manage.py backup` SQL Server'ning `BACKUP DATABASE` buyrug'i bilan `.bak` fayl yaratadi
+(server zaxira papkasida: `C:\Program Files\Microsoft SQL Server\MSSQL17.MSSQLSERVER\MSSQL\Backup\`).
+Tiklash: SSMS → Databases → Restore Database → Device → `.bak` fayl.
+
+**SQL login bilan ulanish** (Windows Authentication o'rniga): `.env` da `DB_USER` va `DB_PASSWORD` ni to'ldiring.
+
+**SQL Server bo'lmagan kompyuterda:** `.env` da `DB_ENGINE=sqlite` qiling — baza `data/markaz.sqlite3` faylida bo'ladi.
+Eski SQLite bazasi `data/` papkasida arxiv sifatida saqlangan.
 
 ## Rollar
 
@@ -80,10 +113,10 @@ Har bir o'quvchi uchun holat (Keldi / Kechikdi / Sababli / Kelmadi) **aniq tanla
 ## Texnik xizmat
 
 ```bash
-# Testlar (39 ta)
+# Testlar (45 ta; joriy bazada — SQL Server'da test_OquvMarkazi vaqtincha yaratiladi)
 .venv\Scripts\python manage.py test
 
-# Zaxira nusxa (server ishlab turganda ham xavfsiz; oxirgi 30 tasi saqlanadi)
+# Zaxira nusxa (server ishlab turganda ham xavfsiz)
 .venv\Scripts\python manage.py backup
 
 # Bog'liqliklardagi zaifliklarni tekshirish
@@ -123,7 +156,7 @@ center/
 templates/         HTML shablonlar
 static/            CSS va JS
 run.py             Ishga tushirish skripti
-data/              Ma'lumotlar bazasi (git'ga kirmaydi)
+data/              Eski SQLite bazasi — arxiv (git'ga kirmaydi)
 backups/           Zaxira nusxalar (git'ga kirmaydi)
 eski_versiya_nodejs/  Oldingi Node.js versiyasi (arxiv, kerak bo'lmasa o'chirish mumkin)
 ```

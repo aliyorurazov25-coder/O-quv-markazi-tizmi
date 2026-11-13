@@ -13,9 +13,8 @@ Asosiy tamoyillar (oldingi versiyadagi kamchiliklarni tuzatish uchun):
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q
-from django.db.models.functions import Lower
 from django.utils import timezone
 
 User = settings.AUTH_USER_MODEL
@@ -30,7 +29,9 @@ class TimeStamped(models.Model):
 
 
 class Subject(TimeStamped):
-    name = models.CharField("Fan nomi", max_length=100)
+    # SQL Server'da (CI collation) unikallik katta-kichik harfga sezgir emas;
+    # boshqa bazalarda bu forma darajasida (iexact) tekshiriladi.
+    name = models.CharField("Fan nomi", max_length=100, unique=True)
     description = models.TextField("Tavsif", blank=True)
     is_active = models.BooleanField("Faol", default=True)
 
@@ -38,7 +39,6 @@ class Subject(TimeStamped):
         verbose_name = "Fan"
         verbose_name_plural = "Fanlar"
         ordering = ["name"]
-        constraints = [models.UniqueConstraint(Lower("name"), name="subject_name_ci_unique")]
 
     def __str__(self):
         return self.name
@@ -173,18 +173,22 @@ class Enrollment(TimeStamped):
     def can_transition(self, new_status):
         return new_status in self.TRANSITIONS[self.status]
 
+    @transaction.atomic
     def transition(self, new_status, *, monthly_price=None, on_date=None):
         if not self.can_transition(new_status):
             raise ValidationError(
                 f"\"{self.get_status_display()}\" holatidan \"{self.Status(new_status).label}\" holatiga o'tib bo'lmaydi")
         today = on_date or timezone.localdate()
         if new_status == self.Status.ACTIVE:
-            if self.group.is_archived:
+            # Guruh qatorini qulflaymiz: ikki admin bir vaqtda oxirgi joyni band qila olmasin
+            # (SQL Server'da UPDLOCK; SQLite'da yozuvlar baribir ketma-ket bajariladi)
+            group = Group.objects.select_for_update().select_related("course").get(pk=self.group_id)
+            if group.is_archived:
                 raise ValidationError("Arxivlangan guruhga qabul qilib bo'lmaydi")
-            if self.group.free_seats <= 0:
+            if group.free_seats <= 0:
                 raise ValidationError("Guruhda bo'sh joy qolmagan")
             self.activated_on = today
-            self.monthly_price = self.group.course.monthly_price if monthly_price is None else monthly_price
+            self.monthly_price = group.course.monthly_price if monthly_price is None else monthly_price
         elif new_status == self.Status.FINISHED:
             self.ended_on = today
         self.status = new_status

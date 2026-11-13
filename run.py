@@ -58,6 +58,17 @@ DEBUG=0
 USE_HTTPS=0
 # nginx kabi reverse proxy ortida bo'lsa 1 qiling
 TRUST_PROXY=0
+
+# --- Ma'lumotlar bazasi ---
+# sqlite — oddiy fayl (data/markaz.sqlite3), o'rnatish shart emas
+# mssql  — Microsoft SQL Server (SSMS orqali boshqariladi)
+DB_ENGINE=sqlite
+# SQL Server sozlamalari (DB_ENGINE=mssql bo'lganda)
+DB_HOST=localhost
+DB_NAME=OquvMarkazi
+# Bo'sh qoldirilsa — Windows Authentication (parol saqlanmaydi). SQL login uchun to'ldiring:
+DB_USER=
+DB_PASSWORD=
 """
 
 

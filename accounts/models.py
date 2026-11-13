@@ -1,7 +1,6 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 from django.db.models import Q
-from django.db.models.functions import Lower
 
 from .validators import login_validator, normalize_phone, phone_validator
 
@@ -64,10 +63,13 @@ class User(AbstractUser):
         verbose_name = "Foydalanuvchi"
         verbose_name_plural = "Foydalanuvchilar"
         ordering = ["full_name"]
+        # Login va email save() da kichik harfga o'tkaziladi, shuning uchun oddiy unikal indeks
+        # katta-kichik harfga sezgir bo'lmagan unikallikni ta'minlaydi. Ifodali (Lower) indekslar
+        # SQL Server'da qo'llab-quvvatlanmaydi — ular jimgina tashlab ketilardi.
         constraints = [
-            models.UniqueConstraint(Lower("login"), name="user_login_ci_unique"),
-            # Email ixtiyoriy, lekin kiritilgan bo'lsa takrorlanmasligi kerak
-            models.UniqueConstraint(Lower("email"), condition=~Q(email=""), name="user_email_ci_unique"),
+            # Email ixtiyoriy, lekin kiritilgan bo'lsa takrorlanmasligi kerak (filtrlangan indeks).
+            # Shart "email > ''" ko'rinishida: SQL Server filtrlangan indeksda NOT ni qabul qilmaydi.
+            models.UniqueConstraint(fields=["email"], condition=Q(email__gt=""), name="user_email_unique_if_set"),
         ]
 
     def __str__(self):

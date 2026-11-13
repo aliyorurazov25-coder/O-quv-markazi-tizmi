@@ -107,18 +107,44 @@ TEMPLATES = [
 # --- Ma'lumotlar bazasi -------------------------------------------------------
 DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(exist_ok=True)
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": env("DB_PATH", str(DATA_DIR / "markaz.sqlite3")),
-        "OPTIONS": {
-            # WAL — bir vaqtda o'qish/yozishda qulflanishni kamaytiradi
-            "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;",
-            "transaction_mode": "IMMEDIATE",
-            "timeout": 20,
-        },
+DB_ENGINE = env("DB_ENGINE", "sqlite").strip().lower()
+
+if DB_ENGINE == "mssql":
+    # Microsoft SQL Server. DB_USER bo'sh bo'lsa — Windows Authentication (parol saqlanmaydi).
+    DATABASES = {
+        "default": {
+            "ENGINE": "mssql",
+            "NAME": env("DB_NAME", "OquvMarkazi"),
+            "HOST": env("DB_HOST", "localhost"),
+            "PORT": env("DB_PORT", ""),
+            "USER": env("DB_USER", ""),
+            "PASSWORD": env("DB_PASSWORD", ""),
+            "CONN_MAX_AGE": 60,
+            "CONN_HEALTH_CHECKS": True,
+            "OPTIONS": {
+                "driver": env("DB_DRIVER", "ODBC Driver 18 for SQL Server"),
+                # Lokal server o'z-o'zidan imzolangan sertifikat ishlatadi. Internetdagi serverda
+                # haqiqiy sertifikat o'rnatib, TrustServerCertificate=no qiling.
+                "extra_params": env("DB_EXTRA_PARAMS", "TrustServerCertificate=yes"),
+            },
+            "TEST": {"NAME": "test_" + env("DB_NAME", "OquvMarkazi"), "COLLATION": "Latin1_General_100_CI_AS"},
+        }
     }
-}
+elif DB_ENGINE == "sqlite":
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": env("DB_PATH", str(DATA_DIR / "markaz.sqlite3")),
+            "OPTIONS": {
+                # WAL — bir vaqtda o'qish/yozishda qulflanishni kamaytiradi
+                "init_command": "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;",
+                "transaction_mode": "IMMEDIATE",
+                "timeout": 20,
+            },
+        }
+    }
+else:
+    raise ImproperlyConfigured(f"DB_ENGINE noto'g'ri: {DB_ENGINE!r}. 'sqlite' yoki 'mssql' bo'lishi kerak.")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Autentifikatsiya ---------------------------------------------------------
