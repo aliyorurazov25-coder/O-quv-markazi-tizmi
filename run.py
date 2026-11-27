@@ -29,7 +29,7 @@ ENV_TEMPLATE = """# O'quv markazi tizimi sozlamalari. BU FAYLNI HECH KIMGA BERMA
 SECRET_KEY={secret}
 
 # Markaz nomi (sahifalarda ko'rinadi)
-CENTER_NAME=O'quv markazi
+CENTER_NAME="O'quv markazi"
 
 # Server manzili. Faqat shu kompyuter: 127.0.0.1. Lokal tarmoqdagi boshqa kompyuterlar uchun: 0.0.0.0
 HOST=127.0.0.1
@@ -92,7 +92,7 @@ def main():
 
     from dotenv import load_dotenv
 
-    load_dotenv(ENV_FILE)
+    load_dotenv(ENV_FILE, override=True)  # .env doim ustun (VS Code envFile buzib yubormasligi uchun)
     host = os.environ.get("HOST", "127.0.0.1")
     port = int(os.environ.get("PORT", 8000))
     url = f"http://localhost:{port}"

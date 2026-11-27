@@ -12,7 +12,9 @@ from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+# override=True: .env fayli doim ustun. Aks holda VS Code kabi muhitlar .env ni o'z parseri bilan
+# noto'g'ri o'qib (masalan, apostrofli qiymatlar), buzilgan qiymatni oldindan berib qo'yishi mumkin.
+load_dotenv(BASE_DIR / ".env", override=True)
 
 
 def env(name, default=None):
