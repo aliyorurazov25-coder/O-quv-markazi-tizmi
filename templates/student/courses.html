@@ -2,34 +2,89 @@
 {% load center_tags %}
 {% block title %}Kurslar{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Kurslar va guruhlar</h1>
-  <form method="get"><select name="subject" data-autosubmit>
-    <option value="">Barcha fanlar</option>
-    {% for s in subjects %}<option value="{{ s.pk }}" {% if s.pk|stringformat:"s" == subject_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
-  </select></form>
+<div class="page-head">
+  <h1>Kurslar va ochiq guruhlar</h1>
+  <form method="get">
+    <select name="subject" data-autosubmit>
+      <option value="">Barcha fanlar</option>
+      {% for s in subjects %}
+        <option value="{{ s.pk }}" {% if s.pk|stringformat:"s" == subject_id %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </form>
 </div>
+
 {% if groups %}
 <div class="course-grid">
   {% for g in groups %}
   <div class="course-card">
-    <span class="tag tag-finished">{{ g.course.subject }}</span>
-    <h3>{{ g.course.name }}</h3>
-    <div class="meta">Guruh: <b>{{ g.name }}</b> · {{ g.course.duration_months }} oy</div>
-    {% if g.course.description %}<div>{{ g.course.description }}</div>{% endif %}
-    <div class="meta">O'qituvchi: {{ g.teacher|default:"—" }}</div>
-    <div class="meta">Jadval: {{ g.schedule_display }}</div>
-    <div class="meta">Boshlanish: {{ g.start_date|date:"d.m.Y" }} · Joylar: {{ g.active_students }}/{{ g.capacity }}</div>
-    <div class="foot">
-      <span class="price">{{ g.course.monthly_price|money }}<small class="muted">/oy</small></span>
-      {% if g.my_status %}<span class="tag tag-{{ g.my_status }}">{{ status_labels|get_item:g.my_status }}</span>
-      {% elif g.is_full %}<span class="muted">Joy qolmagan</span>
+    <div class="card-top-row">
+      <span class="tag tag-finished">{{ g.course.subject.name }}</span>
+      {% if not g.is_full %}
+        <span class="seat-pill open">🟢 {{ g.free_seats }} ta bo'sh o'rin</span>
       {% else %}
-        <form method="post" action="{% url 'student:apply' g.pk %}" data-confirm="&quot;{{ g.course.name }}&quot; ({{ g.name }}) guruhiga ariza topshirasizmi?">{% csrf_token %}
-          <button class="btn sm">Ariza topshirish</button></form>
+        <span class="seat-pill full">🔴 Guruh to'lgan</span>
       {% endif %}
+    </div>
+
+    <h3 class="course-card-title">{{ g.course.name }}</h3>
+
+    <div class="course-meta-line">
+      <span class="group-name-badge">Guruh: <b>{{ g.name }}</b></span>
+      <span class="course-duration">⏱ {{ g.course.duration_months }} oy</span>
+    </div>
+
+    {% if g.course.description %}
+      <div class="course-card-desc">{{ g.course.description|truncatewords:20 }}</div>
+    {% endif %}
+
+    <div class="course-card-details">
+      <div class="detail-item">
+        <span class="detail-lbl">O'qituvchi:</span>
+        <span class="detail-val"><b>{{ g.teacher|default:"Tayinlanmoqda" }}</b></span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-lbl">Dars jadvali:</span>
+        <span class="detail-val">{{ g.schedule_display }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-lbl">Boshlanish sanasi:</span>
+        <span class="detail-val">{{ g.start_date|date:"d.m.Y" }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-lbl">Xona:</span>
+        <span class="detail-val">{{ g.room|default:"Asosiy bino" }}</span>
+      </div>
+      <div class="detail-item">
+        <span class="detail-lbl">O'quvchilar:</span>
+        <span class="detail-val">{{ g.active_students }} / {{ g.capacity }} ta</span>
+      </div>
+    </div>
+
+    <div class="foot">
+      <div class="course-card-price">
+        <span class="price-amount">{{ g.course.monthly_price|money }}</span>
+        <small class="muted">/oy</small>
+      </div>
+      <div>
+        {% if g.my_status == 'active' %}
+          <span class="tag tag-active">✓ O'qimoqdasiz</span>
+        {% elif g.my_status == 'pending' %}
+          <span class="tag tag-pending">⏳ Ariza topshirilgan</span>
+        {% elif g.is_full %}
+          <span class="tag tag-rejected">Joy qolmagan</span>
+        {% else %}
+          <form method="post" action="{% url 'student:apply' g.pk %}" data-confirm="&quot;{{ g.course.name }}&quot; ({{ g.name }}) guruhiga ariza topshirasizmi?">
+            {% csrf_token %}
+            <button class="btn sm" type="submit">Ariza topshirish</button>
+          </form>
+        {% endif %}
+      </div>
     </div>
   </div>
   {% endfor %}
 </div>
-{% else %}<div class="card empty">Hozircha ochiq guruhlar yo'q</div>{% endif %}
+{% else %}
+  <div class="card empty">Hozircha ochiq guruhlar yo'q</div>
+{% endif %}
 {% endblock %}

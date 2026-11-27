@@ -2,10 +2,16 @@
 {% load center_tags %}
 {% block title %}O'quvchilar{% endblock %}
 {% block content %}
-<div class="page-head"><h1>O'quvchilar</h1><a class="btn" href="{% url 'panel:student_create' %}">+ Yangi o'quvchi</a></div>
+<div class="page-head">
+  <h1>O'quvchilar</h1>
+  <div class="actions-inline">
+    <a class="btn secondary" href="{% query export='csv' page='' %}">Excel (CSV) yuklab olish</a>
+    <a class="btn" href="{% url 'panel:student_create' %}">+ Yangi o'quvchi</a>
+  </div>
+</div>
 <div class="card">
   <form method="get" class="toolbar">
-    <input type="search" name="q" value="{{ q }}" placeholder="Ism, login, telefon yoki email">
+    <input type="search" name="q" value="{{ q }}" placeholder="Ism, login yoki telefon">
     <select name="show" data-autosubmit>
       <option value="active" {% if show == "active" %}selected{% endif %}>Faol</option>
       <option value="debtors" {% if show == "debtors" %}selected{% endif %}>Qarzdorlar</option>

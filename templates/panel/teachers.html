@@ -20,6 +20,11 @@
                 data-confirm="{% if t.is_active %}{{ t.full_name }} nofaol qilinsinmi? U tizimga kira olmaydi.{% else %}{{ t.full_name }} qayta faollashtirilsinmi?{% endif %}">{% csrf_token %}
             <button class="btn link {% if t.is_active %}danger{% endif %}">{% if t.is_active %}Nofaol qilish{% else %}Faollashtirish{% endif %}</button>
           </form>
+          {% if not t.group_count %}
+            <form method="post" action="{% url 'panel:teacher_delete' t.pk %}" class="inline" data-confirm="&quot;{{ t.full_name }}&quot; o'qituvchisini butunlay o'chirasizmi?">{% csrf_token %}
+              <button class="btn link danger">O'chirish</button>
+            </form>
+          {% endif %}
         </td>
       </tr>
     {% endfor %}</tbody>

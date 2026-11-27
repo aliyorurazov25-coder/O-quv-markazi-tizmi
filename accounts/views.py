@@ -1,5 +1,6 @@
 import logging
 import math
+import re
 
 from django.conf import settings
 from django.contrib import messages
@@ -44,7 +45,13 @@ def login_view(request):
                 ratelimit.reset(request, identifier)
                 login(request, user)
                 audit(request, "login", user, "Tizimga kirdi")
-                return redirect(request.GET.get("next") if _safe_next(request) else "home")
+                if _safe_next(request):
+                    return redirect(request.GET.get("next"))
+                if user.is_admin:
+                    return redirect("panel:dashboard")
+                if user.is_teacher:
+                    return redirect("teacher:dashboard")
+                return redirect("home")
     return render(request, "accounts/login.html", {"form": form, "allow_registration": settings.ALLOW_REGISTRATION})
 
 
@@ -73,7 +80,16 @@ def register_view(request):
         return redirect("accounts:login")
     if request.user.is_authenticated:
         return redirect("home")
-    form = RegisterForm(request.POST or None)
+    initial = {}
+    if request.method != "POST":
+        if request.GET.get("full_name"):
+            initial["full_name"] = request.GET.get("full_name")
+            slug_login = re.sub(r"[^a-zA-Z0-9_]", "", request.GET.get("full_name").lower().replace(" ", "_"))
+            if slug_login and not User.objects.filter(login__iexact=slug_login).exists():
+                initial["login"] = slug_login
+        if request.GET.get("phone"):
+            initial["phone"] = request.GET.get("phone")
+    form = RegisterForm(request.POST or None, initial=initial)
     if request.method == "POST":
         if ratelimit.hit(request, "register", limit=10, window_seconds=3600):
             form.add_error(None, "Bu tarmoqdan juda ko'p ro'yxatdan o'tish urinishi bo'ldi. Keyinroq urinib ko'ring.")

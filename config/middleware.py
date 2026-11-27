@@ -9,6 +9,8 @@ class ContentSecurityPolicyMiddleware:
         "script-src 'self'; "
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data:; "
+        "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com; "
+        "media-src 'self' blob: data: https:; "
         "form-action 'self'; "
         "frame-ancestors 'none'; "
         "base-uri 'self'"

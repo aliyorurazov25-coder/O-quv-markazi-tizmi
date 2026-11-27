@@ -11,6 +11,12 @@
           data-confirm="{% if group.is_archived %}Guruh arxivdan chiqarilsinmi?{% else %}Guruh arxivlansinmi? Barcha faol o'quvchilar bugungi sana bilan guruhdan chiqariladi (qarz hisobi to'xtaydi).{% endif %}">{% csrf_token %}
       <button class="btn {% if group.is_archived %}secondary{% else %}danger{% endif %}">{% if group.is_archived %}Arxivdan chiqarish{% else %}Arxivlash{% endif %}</button>
     </form>
+    {% if not rows and not history %}
+      <form method="post" action="{% url 'panel:group_delete' group.pk %}" class="inline"
+            data-confirm="&quot;{{ group.name }}&quot; guruhini butunlay o'chirasizmi?">{% csrf_token %}
+        <button class="btn link danger">O'chirish</button>
+      </form>
+    {% endif %}
   </div>
 </div>
 
@@ -58,6 +64,22 @@
   </form>
   {% endif %}
 </div>
+
+{% if recent_lessons %}
+<div class="card">
+  <h3>Oxirgi darslar davomati</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Sana</th><th class="num">Qatnashganlar</th><th></th></tr></thead>
+    <tbody>{% for d in recent_lessons %}
+      <tr>
+        <td><b>{{ d.date|date:"d.m.Y" }}</b></td>
+        <td class="num">{{ d.came }} / {{ d.total }}</td>
+        <td class="actions"><a class="btn sm secondary" href="{% url 'panel:attendance' %}?group={{ group.pk }}&date={{ d.date|date:'Y-m-d' }}">Davomat varag'i</a></td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
 
 {% if history %}
 <div class="card">

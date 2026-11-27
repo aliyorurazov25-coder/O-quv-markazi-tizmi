@@ -3,13 +3,17 @@ O'quv markazi domen modellari.
 
 Asosiy tamoyillar (oldingi versiyadagi kamchiliklarni tuzatish uchun):
   * Moliyaviy ma'lumot hech qachon o'chirilmaydi: to'lov "bekor qilinadi", o'quvchi
-    "nofaol" qilinadi, guruh "arxivlanadi". Bog'lanishlar on_delete=PROTECT.
+    "nofaol" qilinadi, guruh "arxivlanadi". Bog'lanishlar on_delete=PROTECT — shuning uchun
+    panel'dagi "o'chirish" faqat tarixi YO'Q (xato kiritilgan) yozuvlar uchun ishlaydi;
+    tarixi bor yozuvni o'chirishga urinish ProtectedError bilan rad etiladi.
   * A'zolik (Enrollment) — davr: qayta qo'shilgan o'quvchi uchun YANGI yozuv yaratiladi,
     eski davr qarzi saqlanib qoladi.
   * Oylik narx a'zolik faollashgan paytda a'zolikka nusxalanadi — kurs narxi o'zgarsa,
     o'tgan davrlar qayta hisoblanmaydi. Admin chegirma narx ham qo'ya oladi.
   * Har bir muhim amal AuditLog ga yoziladi.
 """
+import re
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
@@ -269,3 +273,63 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.created_at:%Y-%m-%d %H:%M} {self.actor}: {self.description}"
+
+
+class VideoLesson(TimeStamped):
+    subject = models.ForeignKey(Subject, verbose_name="Fan", on_delete=models.CASCADE, related_name="video_lessons")
+    course = models.ForeignKey(Course, verbose_name="Kurs", on_delete=models.SET_NULL, null=True, blank=True, related_name="video_lessons")
+    title = models.CharField("Dars mavzusi", max_length=200)
+    description = models.TextField("Dars tavsifi va konspekt", blank=True)
+    video_url = models.CharField("Video havola (YouTube / Vimeo / MP4)", max_length=500,
+                                 help_text="Masalan: https://www.youtube.com/watch?v=... yoki to'g'ridan-to'g'ri video link")
+    duration_minutes = models.PositiveSmallIntegerField("Davomiyligi (daqiqa)", default=15)
+    order = models.PositiveSmallIntegerField("Tartib raqami", default=1)
+    is_active = models.BooleanField("Faol", default=True)
+
+    class Meta:
+        verbose_name = "Video dars"
+        verbose_name_plural = "Video darslar"
+        ordering = ["subject", "order", "id"]
+
+    def __str__(self):
+        return f"{self.subject.name} | {self.order}-dars: {self.title}"
+
+    @property
+    def embed_url(self):
+        """YouTube/Vimeo havolalarini xavfsiz iframe embed havolasiga aylantiradi."""
+        url = (self.video_url or "").strip()
+        yt_match = re.search(r"(?:youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})", url)
+        if yt_match:
+            return f"https://www.youtube-nocookie.com/embed/{yt_match.group(1)}?rel=0"
+        vm_match = re.search(r"vimeo\.com\/(?:channels\/(?:\w+\/)?|groups\/([^\/]*)\/videos\/|album\/(\d+)\/video\/|video\/|)(\d+)", url)
+        if vm_match:
+            return f"https://player.vimeo.com/video/{vm_match.group(3)}"
+        # Faqat http(s) havolalar — javascript:/data: kabi xavfli sxemalar rad etiladi
+        return url if url.lower().startswith(("https://", "http://")) else ""
+
+    @property
+    def is_embeddable(self):
+        return self.embed_url.startswith(("https://www.youtube-nocookie.com/embed/", "https://player.vimeo.com/video/"))
+
+    @property
+    def is_direct_video(self):
+        url = (self.video_url or "").lower().split("?", 1)[0]
+        return url.endswith((".mp4", ".webm", ".ogg"))
+
+
+class LessonProgress(TimeStamped):
+    student = models.ForeignKey(User, verbose_name="O'quvchi", on_delete=models.CASCADE, related_name="lesson_progress",
+                                limit_choices_to={"role": "student"})
+    lesson = models.ForeignKey(VideoLesson, verbose_name="Dars", on_delete=models.CASCADE, related_name="student_progress")
+    is_completed = models.BooleanField("Ko'rildi / O'rganildi", default=False)
+    completed_at = models.DateTimeField("Tugatilgan vaqt", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Dars o'zlashtirish holati"
+        verbose_name_plural = "Dars o'zlashtirish holatlari"
+        constraints = [
+            models.UniqueConstraint(fields=["student", "lesson"], name="unique_student_lesson_progress")
+        ]
+
+    def __str__(self):
+        return f"{self.student}: {self.lesson} ({'Bajarildi' if self.is_completed else 'Kutilmoqda'})"

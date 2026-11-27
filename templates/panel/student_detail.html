@@ -11,13 +11,18 @@
           data-confirm="{% if s.is_active %}{{ s.full_name }} nofaol qilinsinmi? Barcha guruhlardan chiqariladi va tizimga kira olmaydi. To'lov tarixi saqlanadi.{% else %}Qayta faollashtirilsinmi?{% endif %}">{% csrf_token %}
       <button class="btn {% if s.is_active %}danger{% else %}secondary{% endif %}">{% if s.is_active %}Nofaol qilish{% else %}Faollashtirish{% endif %}</button>
     </form>
+    {% if not enrollments and not payments %}
+      <form method="post" action="{% url 'panel:student_delete' s.pk %}" class="inline"
+            data-confirm="&quot;{{ s.full_name }}&quot; o'quvchisini butunlay o'chirasizmi?">{% csrf_token %}
+        <button class="btn link danger">O'chirish</button>
+      </form>
+    {% endif %}
   </div>
 </div>
 
 <div class="card info-grid">
   <div><span class="muted">Telefon</span><b>{{ s.phone|default:"—" }}</b></div>
   <div><span class="muted">Login</span><b>{{ s.login }}</b></div>
-  <div><span class="muted">Email</span><b>{{ s.email|default:"—" }}</b></div>
   <div><span class="muted">Ro'yxatdan o'tgan</span><b>{{ s.date_joined|date:"d.m.Y" }}</b></div>
   <div><span class="muted">Oxirgi kirish</span><b>{{ s.last_login|date:"d.m.Y H:i"|default:"—" }}</b></div>
   <div><span class="muted">Umumiy qarz</span><b class="{% if total_debt %}text-danger{% endif %}">{{ total_debt|money }}</b></div>
@@ -46,6 +51,15 @@
     {% endfor %}</tbody>
   </table></div>
   {% else %}<div class="empty">A'zoliklar yo'q</div>{% endif %}
+
+  {% if s.is_active and enroll_form %}
+  <form method="post" class="add-row" novalidate>{% csrf_token %}
+    <input type="hidden" name="enroll_group" value="1">
+    <h4>Guruhga biriktirish</h4>
+    {% include "partials/form_fields.html" with form=enroll_form %}
+    <button class="btn">Guruhga qo'shish</button>
+  </form>
+  {% endif %}
 </div>
 
 <div class="card">

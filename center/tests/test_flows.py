@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from center.models import Attendance, AuditLog, Enrollment, Payment, Subject
+from center.models import Attendance, AuditLog, Course, Enrollment, Group, Payment, Subject
 
 from .factories import enroll, make_admin, make_group, make_student, make_teacher, pay
 
@@ -116,6 +116,80 @@ class AdminFlowTests(TestCase):
             "start_date": "2026-01-10", "capacity": 15})
         self.assertContains(r, "fanidan dars bermaydi")
 
+    def test_course_delete(self):
+        c = Course.objects.create(name="Temp Course", subject=self.group.course.subject, monthly_price=100000)
+        r = self.client.post(reverse("panel:course_delete", args=[c.pk]))
+        self.assertEqual(r.status_code, 302)
+        self.assertFalse(Course.objects.filter(pk=c.pk).exists())
+        # Kursga guruh bog'langan bo'lsa o'chirilmaydi
+        r = self.client.post(reverse("panel:course_delete", args=[self.group.course.pk]))
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(Course.objects.filter(pk=self.group.course.pk).exists())
+
+    def test_teacher_delete(self):
+        t = make_teacher(login="temp_teacher")
+        r = self.client.post(reverse("panel:teacher_delete", args=[t.pk]))
+        self.assertEqual(r.status_code, 302)
+        self.assertFalse(User.objects.filter(pk=t.pk).exists())
+        # Guruh biriktirilgan o'qituvchi o'chirilmaydi
+        self.group.teacher = make_teacher(login="busy_t")
+        self.group.save()
+        r = self.client.post(reverse("panel:teacher_delete", args=[self.group.teacher.pk]))
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(User.objects.filter(pk=self.group.teacher.pk).exists())
+
+    def test_group_delete(self):
+        empty_g = make_group(name="EMPTY-01")
+        r = self.client.post(reverse("panel:group_delete", args=[empty_g.pk]))
+        self.assertEqual(r.status_code, 302)
+        self.assertFalse(Group.objects.filter(pk=empty_g.pk).exists())
+        # O'quvchisi bor guruh o'chirilmaydi
+        enroll(self.student, self.group, on=date(2026, 1, 10))
+        r = self.client.post(reverse("panel:group_delete", args=[self.group.pk]))
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(Group.objects.filter(pk=self.group.pk).exists())
+
+    def test_student_delete(self):
+        temp_s = make_student(login="temp_s", name="Temp Student")
+        r = self.client.post(reverse("panel:student_delete", args=[temp_s.pk]))
+        self.assertEqual(r.status_code, 302)
+        self.assertFalse(User.objects.filter(pk=temp_s.pk).exists())
+        # Tarixi bor o'quvchi o'chirilmaydi
+        enroll(self.student, self.group, on=date(2026, 1, 10))
+        r = self.client.post(reverse("panel:student_delete", args=[self.student.pk]))
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(User.objects.filter(pk=self.student.pk).exists())
+
+    def test_student_csv_export(self):
+        enroll(self.student, self.group, on=date(2026, 1, 10))
+        r = self.client.get(reverse("panel:students") + "?export=csv")
+        self.assertEqual(r["Content-Type"], "text/csv; charset=utf-8")
+        self.assertIn("Ali Valiyev", r.content.decode("utf-8-sig"))
+
+    def test_student_enroll_from_detail(self):
+        g2 = make_group(name="G2-NEW")
+        r = self.client.post(reverse("panel:student_detail", args=[self.student.pk]),
+                             {"enroll_group": "1", "group": g2.pk, "monthly_price": 200000})
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(Enrollment.objects.filter(student=self.student, group=g2, status="active").exists())
+
+    def test_payments_group_filter(self):
+        g2 = make_group(name="G2-FILTER")
+        enroll(self.student, self.group, on=date(2026, 1, 10))
+        enroll(self.student, g2, on=date(2026, 1, 10))
+        p1 = pay(self.student, self.group, 50_000)
+        p2 = pay(self.student, g2, 80_000)
+        r = self.client.get(reverse("panel:payments") + f"?group={self.group.pk}")
+        self.assertContains(r, p1.receipt_no)
+        self.assertNotContains(r, p2.receipt_no)
+
+    def test_audit_filters(self):
+        AuditLog.objects.create(actor=self.admin, action="custom_act", description="Noyob tavsif 12345")
+        r = self.client.get(reverse("panel:audit") + "?q=12345")
+        self.assertContains(r, "Noyob tavsif 12345")
+        r = self.client.get(reverse("panel:audit") + "?q=notfoundstring")
+        self.assertNotContains(r, "Noyob tavsif 12345")
+
 
 class AttendanceTests(TestCase):
     def setUp(self):
@@ -184,3 +258,57 @@ class StudentFlowTests(TestCase):
     def test_debt_warning_shown(self):
         enroll(self.student, self.group, on=date(2026, 1, 10))
         self.assertContains(self.client.get(reverse("student:dashboard")), "qarzdorlik bor")
+
+    def test_student_payment_receipt(self):
+        enroll(self.student, self.group, on=date(2026, 1, 10))
+        p = pay(self.student, self.group, 100_000)
+        r = self.client.get(reverse("student:payment_receipt", args=[p.pk]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, p.receipt_no)
+        # Boshqa o'quvchining kvitansiyasini ko'ra olmaydi
+        other_group = make_group(name="OTHER-G", capacity=10)
+        other_s = make_student(login="other_s")
+        enroll(other_s, other_group, on=date(2026, 1, 10))
+        p_other = pay(other_s, other_group, 50_000)
+        self.assertEqual(self.client.get(reverse("student:payment_receipt", args=[p_other.pk])).status_code, 404)
+
+    def test_student_application_cancel(self):
+        self.client.post(reverse("student:apply", args=[self.group.pk]))
+        e = Enrollment.objects.get(student=self.student, group=self.group, status="pending")
+        r = self.client.post(reverse("student:application_cancel", args=[e.pk]))
+        self.assertEqual(r.status_code, 302)
+        self.assertFalse(Enrollment.objects.filter(pk=e.pk).exists())
+
+    def test_home_page_anonymous_catalog(self):
+        self.client.logout()
+        r = self.client.get(reverse("home"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Kurslar va ochiq guruhlar")
+        self.assertContains(r, self.group.course.name)
+        self.assertContains(r, "Kursga yozilish")
+
+    def test_home_page_student_view_and_apply(self):
+        r = self.client.get(reverse("home"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Ariza topshirish")
+        r_apply = self.client.post(reverse("student:apply", args=[self.group.pk]), {"next": reverse("home")})
+        self.assertRedirects(r_apply, reverse("home"))
+        r2 = self.client.get(reverse("home"))
+        self.assertContains(r2, "Ariza topshirilgan")
+
+    def test_home_page_search_and_filter(self):
+        r_search = self.client.get(reverse("home") + f"?q={self.group.course.name}")
+        self.assertEqual(r_search.status_code, 200)
+        self.assertContains(r_search, self.group.name)
+
+        r_sub = self.client.get(reverse("home") + f"?subject={self.group.course.subject_id}")
+        self.assertEqual(r_sub.status_code, 200)
+        self.assertContains(r_sub, self.group.course.name)
+
+    def test_home_hero_lead_prefills_registration(self):
+        self.client.logout()
+        r = self.client.get(reverse("accounts:register") + "?full_name=Jamshid+Toshmatov&phone=901234567")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'value="Jamshid Toshmatov"')
+        self.assertContains(r, 'value="jamshid_toshmatov"')
+        self.assertContains(r, 'value="901234567"')

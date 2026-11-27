@@ -1,7 +1,8 @@
 """Django admin — texnik xodim uchun zaxira interfeys (asosiy ish /panel/ da)."""
 from django.contrib import admin
 
-from .models import Attendance, AuditLog, Course, Enrollment, Group, Payment, Subject, TeacherProfile
+from .models import (Attendance, AuditLog, Course, Enrollment, Group, LessonProgress, Payment, Subject, TeacherProfile,
+                     VideoLesson)
 
 
 @admin.register(Subject)
@@ -65,3 +66,18 @@ class AuditLogAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(VideoLesson)
+class VideoLessonAdmin(admin.ModelAdmin):
+    list_display = ["title", "subject", "course", "order", "duration_minutes", "is_active"]
+    list_filter = ["subject", "is_active"]
+    search_fields = ["title", "description"]
+    ordering = ["subject", "order"]
+
+
+@admin.register(LessonProgress)
+class LessonProgressAdmin(admin.ModelAdmin):
+    list_display = ["student", "lesson", "is_completed", "completed_at"]
+    list_filter = ["is_completed", "lesson__subject"]
+    search_fields = ["student__full_name", "lesson__title"]

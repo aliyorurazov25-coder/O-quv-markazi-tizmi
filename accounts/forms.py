@@ -81,7 +81,7 @@ class RegisterForm(PhoneFieldMixin, LoginEmailMixin, PasswordPairMixin, forms.Mo
 
     class Meta:
         model = User
-        fields = ["full_name", "login", "phone", "email"]
+        fields = ["full_name", "login", "phone"]
         widgets = {"login": forms.TextInput(attrs={"autocomplete": "username", "autocapitalize": "none"})}
 
     def save(self, commit=True):
@@ -96,7 +96,7 @@ class RegisterForm(PhoneFieldMixin, LoginEmailMixin, PasswordPairMixin, forms.Mo
 class ProfileForm(PhoneFieldMixin, LoginEmailMixin, forms.ModelForm):
     class Meta:
         model = User
-        fields = ["full_name", "phone", "email"]
+        fields = ["full_name", "phone"]
 
 
 class PasswordChangeForm(DjangoPasswordChangeForm):

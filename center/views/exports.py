@@ -29,3 +29,20 @@ def debts_csv(rows):
     for b in rows:
         w.writerow([b.student.full_name, b.student.phone, b.group.name, b.group.course.name, b.months, b.due, b.paid, b.debt])
     return resp
+
+
+def students_csv(students_list):
+    resp, w = _response("oquvchilar")
+    w.writerow(["F.I.Sh.", "Login", "Telefon", "Faol guruhlar", "Jami to'langan (so'm)", "Qarz (so'm)", "Holat", "Ro'yxatdan o'tgan sana"])
+    for s in students_list:
+        w.writerow([
+            s.full_name,
+            s.login,
+            s.phone or "",
+            getattr(s, "group_count", 0),
+            getattr(s, "total_paid", 0) or 0,
+            getattr(s, "debt", 0) or 0,
+            "Faol" if s.is_active else "Nofaol",
+            s.date_joined.strftime("%d.%m.%Y") if getattr(s, "date_joined", None) else "",
+        ])
+    return resp

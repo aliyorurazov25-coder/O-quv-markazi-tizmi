@@ -137,3 +137,38 @@ class LoginFieldTests(TestCase):
         r = self.client.post(reverse("accounts:register"), {
             "full_name": "X", "login": "ALI_VALIYEV", "password1": "Kuchli-Parol-2026", "password2": "Kuchli-Parol-2026"})
         self.assertContains(r, "Bu login band")
+
+
+class InputHardeningTests(TestCase):
+    """Yangi funksiyalardagi xatolar uchun regressiya testlari."""
+
+    def test_apply_next_does_not_redirect_to_external_site(self):
+        from .factories import make_group
+        student = make_student()
+        group = make_group()
+        self.client.force_login(student)
+        r = self.client.post(reverse("student:apply", args=[group.pk]), {"next": "https://evil.example/phish"})
+        self.assertRedirects(r, reverse("student:courses"), fetch_redirect_response=False)
+
+    def test_apply_next_allows_local_url(self):
+        from .factories import make_group
+        student = make_student()
+        group = make_group()
+        self.client.force_login(student)
+        r = self.client.post(reverse("student:apply", args=[group.pk]), {"next": reverse("home")})
+        self.assertRedirects(r, reverse("home"), fetch_redirect_response=False)
+
+    def test_home_ignores_non_numeric_subject(self):
+        r = self.client.get(reverse("home"), {"subject": "abc"})
+        self.assertEqual(r.status_code, 200)
+
+    def test_payments_ignores_non_numeric_group(self):
+        self.client.force_login(make_admin())
+        r = self.client.get(reverse("panel:payments"), {"group": "abc"})
+        self.assertEqual(r.status_code, 200)
+
+    def test_video_embed_rejects_unsafe_scheme(self):
+        from center.models import VideoLesson
+        self.assertEqual(VideoLesson(video_url="javascript:alert(1)").embed_url, "")
+        self.assertIn("youtube-nocookie.com/embed/dQw4w9WgXcQ",
+                      VideoLesson(video_url="https://youtu.be/dQw4w9WgXcQ").embed_url)

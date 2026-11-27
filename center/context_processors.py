@@ -8,6 +8,7 @@ ADMIN_NAV = [
     ("panel:groups", "Guruhlar"),
     ("panel:subjects", "Fanlar"),
     ("panel:courses", "Kurslar"),
+    ("panel:lessons", "Video darslar"),
     ("panel:teachers", "O'qituvchilar"),
     ("panel:payments", "To'lovlar"),
     ("panel:debts", "Qarzdorlar"),
@@ -23,6 +24,7 @@ TEACHER_NAV = [
 STUDENT_NAV = [
     ("student:dashboard", "Bosh sahifa"),
     ("student:courses", "Kurslar"),
+    ("student:lessons", "Video darslar"),
     ("student:payments", "To'lovlarim"),
     ("student:attendance", "Davomatim"),
     ("accounts:profile", "Profil"),

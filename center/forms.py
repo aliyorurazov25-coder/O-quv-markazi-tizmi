@@ -6,7 +6,7 @@ from django.utils import timezone
 from accounts.forms import LoginEmailMixin, PasswordPairMixin, PhoneFieldMixin, password_fields
 from accounts.models import User
 
-from .models import Course, Enrollment, Group, Payment, Subject, TeacherProfile
+from .models import Course, Enrollment, Group, Payment, Subject, TeacherProfile, VideoLesson
 
 
 class DateInput(forms.DateInput):
@@ -56,7 +56,7 @@ class StudentForm(PhoneFieldMixin, LoginEmailMixin, PasswordPairMixin, forms.Mod
 
     class Meta:
         model = User
-        fields = ["full_name", "login", "phone", "email"]
+        fields = ["full_name", "login", "phone"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -86,7 +86,7 @@ class TeacherForm(PhoneFieldMixin, LoginEmailMixin, PasswordPairMixin, forms.Mod
 
     class Meta:
         model = User
-        fields = ["full_name", "login", "phone", "email"]
+        fields = ["full_name", "login", "phone"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -154,6 +154,22 @@ class AddStudentToGroupForm(forms.Form):
         self.fields["student"].queryset = User.objects.filter(role=User.Role.STUDENT, is_active=True).exclude(pk__in=busy)
 
 
+class EnrollStudentForm(forms.Form):
+    group = forms.ModelChoiceField(label="Guruh", queryset=Group.objects.none())
+    monthly_price = forms.IntegerField(label="Oylik narx (so'm)", min_value=0, required=False,
+                                       help_text="Bo'sh qoldirilsa — kurs narxi olinadi")
+
+    def __init__(self, student, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        busy_groups = student.enrollments.filter(status__in=["pending", "active"]).values("group_id")
+        self.fields["group"].queryset = (
+            Group.objects.filter(is_archived=False)
+            .exclude(pk__in=busy_groups)
+            .select_related("course__subject")
+            .order_by("course__subject__name", "name")
+        )
+
+
 class PaymentForm(forms.ModelForm):
     class Meta:
         model = Payment
@@ -184,3 +200,36 @@ class PaymentForm(forms.ModelForm):
 
 class CancelPaymentForm(forms.Form):
     reason = forms.CharField(label="Bekor qilish sababi", max_length=255)
+
+
+class VideoLessonForm(forms.ModelForm):
+    class Meta:
+        model = VideoLesson
+        fields = ["subject", "course", "title", "video_url", "description", "duration_minutes", "order", "is_active"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 5}),
+                   "video_url": forms.URLInput(attrs={"placeholder": "https://www.youtube.com/watch?v=..."})}
+        help_texts = {"course": "Bo'sh qoldirilsa — fanning barcha kurslari o'quvchilariga ko'rinadi"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["subject"].queryset = Subject.objects.filter(Q(is_active=True) | Q(pk=self.instance.subject_id))
+        self.fields["course"].queryset = Course.objects.select_related("subject").filter(
+            Q(is_active=True) | Q(pk=self.instance.course_id))
+        self.fields["course"].required = False
+
+    def clean_video_url(self):
+        url = self.cleaned_data["video_url"].strip()
+        forms.URLField().clean(url)  # to'g'ri URL formati
+        if not url.lower().startswith(("https://", "http://")):
+            raise forms.ValidationError("Havola http:// yoki https:// bilan boshlanishi kerak")
+        return url
+
+    def clean_title(self):
+        return self.cleaned_data["title"].strip()
+
+    def clean(self):
+        data = super().clean()
+        subject, course = data.get("subject"), data.get("course")
+        if subject and course and course.subject_id != subject.pk:
+            self.add_error("course", "Tanlangan kurs boshqa fanga tegishli")
+        return data

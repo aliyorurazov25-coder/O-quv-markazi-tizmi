@@ -1,0 +1,479 @@
+{% extends "base.html" %}
+{% load center_tags %}
+{% block title %}Asosiy sahifa — {{ CENTER_NAME }}{% endblock %}
+
+{% block bare %}
+<div class="landing-wrap">
+  <!-- Vibrant Blue Hero Canvas with Floating Pill Navbar -->
+  <section class="vibrant-hero-section">
+    <!-- Floating Pill Island Navbar -->
+    <header class="pill-navbar-wrap">
+      <div class="pill-navbar">
+        <a href="{% url 'home' %}" class="pill-brand">
+          <span class="pill-brand-icon">🎓</span>
+          <span class="pill-brand-text">{{ CENTER_NAME }}</span>
+        </a>
+
+        <nav class="pill-nav-links">
+          <a href="#about">Maktab haqida</a>
+          <a href="#courses">Kurslar</a>
+          <a href="#courses">Tariflar</a>
+          <a href="#features">Natijalar</a>
+          <a href="#contact">Aloqa</a>
+        </nav>
+
+        <div class="pill-auth">
+          {% if user.is_authenticated %}
+            {% if user.is_student %}
+              <a href="{% url 'student:dashboard' %}" class="pill-btn primary">Student App</a>
+            {% elif user.is_admin %}
+              <a href="{% url 'panel:dashboard' %}" class="pill-btn primary">Admin paneli</a>
+            {% elif user.is_teacher %}
+              <a href="{% url 'teacher:dashboard' %}" class="pill-btn primary">O'qituvchi paneli</a>
+            {% endif %}
+            <form method="post" action="{% url 'accounts:logout' %}" class="inline">
+              {% csrf_token %}
+              <button class="pill-logout-btn" type="submit" title="Chiqish">✕</button>
+            </form>
+          {% else %}
+            <a href="{% url 'accounts:login' %}" class="pill-btn primary">Student App</a>
+          {% endif %}
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Content (Two Columns) -->
+    <div class="hero-inner-container" id="about">
+      <div class="hero-grid">
+        <!-- Left Column: Title, Subtitle, Registration Card -->
+        <div class="hero-left">
+          <h1 class="hero-main-title">General English va IT Kurslari</h1>
+          <p class="hero-main-sub">Ingliz tili, dasturlash va fundamental fanlarni zamonaviy metodlar yordamida tez va samarali o'rganing</p>
+
+          <!-- White Registration Card -->
+          <div class="hero-reg-card">
+            {% if user.is_authenticated %}
+              <div class="hero-logged-in-box">
+                <div class="user-avatar-badge">👤</div>
+                <h3 style="margin: 8px 0 4px; font-size: 18px;">Salom, {{ user.full_name|default:user.login }}!</h3>
+                <p class="muted" style="margin-bottom: 16px; font-size: 13.5px;">Siz tizimga <b>{{ user.get_role_display }}</b> sifatida kirgansiz.</p>
+                <div class="logged-actions">
+                  {% if user.is_student %}
+                    <a href="{% url 'student:dashboard' %}" class="btn-hero-green" style="display: block; text-decoration: none;">Shaxsiy kabinetga o'tish →</a>
+                  {% elif user.is_admin %}
+                    <a href="{% url 'panel:dashboard' %}" class="btn-hero-green" style="display: block; text-decoration: none;">Admin paneliga o'tish →</a>
+                  {% elif user.is_teacher %}
+                    <a href="{% url 'teacher:dashboard' %}" class="btn-hero-green" style="display: block; text-decoration: none;">O'qituvchi paneliga o'tish →</a>
+                  {% endif %}
+                  <a href="#courses" class="btn link sm" style="text-align: center; display: block; margin-top: 10px;">Kurslar katalogi bilan tanishish ↓</a>
+                </div>
+              </div>
+            {% else %}
+              <form method="get" action="{% url 'accounts:register' %}" class="reg-lead-form">
+                <div class="reg-field">
+                  <label for="id_full_name">Ismingiz va Familiyangiz</label>
+                  <input type="text" id="id_full_name" name="full_name" placeholder="Ismingiz va Familiyangiz" required autocomplete="name">
+                </div>
+
+                <div class="reg-field">
+                  <label for="id_phone">Telefon raqamingiz</label>
+                  <div class="phone-input-wrap">
+                    <div class="phone-country-code">
+                      <span>UZ ▾</span>
+                      <span class="code-sep">+998</span>
+                    </div>
+                    <input type="tel" id="id_phone" name="phone" placeholder="90 123 45 67" required autocomplete="tel">
+                  </div>
+                </div>
+
+                <button type="submit" class="btn-hero-green">Ro'yxatdan o'tish</button>
+              </form>
+              <div class="reg-card-foot">
+                <span>Akkauntingiz bormi? <a href="{% url 'accounts:login' %}">Kirish</a></span>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Right Column: Interactive Mobile Mockup & Badges -->
+        <div class="hero-right">
+          <div class="mockup-stage">
+            <!-- Floating Badge Top Right -->
+            <div class="floating-badge badge-top-right">
+              <span class="badge-icon">⭐</span>
+              <div>
+                <b>4.9 Reyting</b>
+                <small>1 500+ bitiruvchi</small>
+              </div>
+            </div>
+
+            <!-- Floating Badge Bottom Left -->
+            <div class="floating-badge badge-bottom-left">
+              <span class="badge-icon">📱</span>
+              <div>
+                <b>Student App</b>
+                <small>Onlayn shaxsiy kabinet</small>
+              </div>
+            </div>
+
+            <!-- Floating Badge Bottom Right -->
+            <div class="floating-badge badge-bottom-right">
+              <span class="badge-icon">🎯</span>
+              <div>
+                <b>95% Natija</b>
+                <small>Kafolatlangan ta'lim</small>
+              </div>
+            </div>
+
+            <!-- Smartphone Mockup -->
+            <div class="phone-mockup">
+              <div class="phone-notch"></div>
+              <div class="phone-screen">
+                <!-- Status bar -->
+                <div class="phone-status-bar">
+                  <span>9:41</span>
+                  <div class="phone-status-icons">
+                    <span>📶</span>
+                    <span>🔋</span>
+                  </div>
+                </div>
+
+                <!-- Student Profile Header inside Phone -->
+                <div class="phone-user-header">
+                  <div class="phone-user-avatar">SA</div>
+                  <div class="phone-user-info">
+                    <div class="phone-user-name">Salim.Azim</div>
+                    <div class="phone-user-role">Student · General English</div>
+                  </div>
+                  <span class="phone-live-dot" title="Onlayn"></span>
+                </div>
+
+                <!-- Widget 1: Zoom / Live Events -->
+                <div class="phone-widget zoom-widget">
+                  <div class="widget-top">
+                    <span class="widget-icon">📹</span>
+                    <b>Zoom tadbirlar</b>
+                    <span class="live-pill">Jonli</span>
+                  </div>
+                  <div class="widget-desc">Bugun, 14:00 — Speaking Club</div>
+                  <div class="widget-members">
+                    <span class="mini-avatar av-1">A</span>
+                    <span class="mini-avatar av-2">M</span>
+                    <span class="mini-avatar av-3">S</span>
+                    <small>+24 o'quvchi</small>
+                  </div>
+                </div>
+
+                <!-- Widget 2: Attendance & Stats -->
+                <div class="phone-widget stat-widget">
+                  <div class="widget-row">
+                    <span>📊 Davomat:</span>
+                    <b class="text-success">100% (16/16)</b>
+                  </div>
+                  <div class="widget-row">
+                    <span>🏆 So'nggi test:</span>
+                    <b style="color: #2563eb;">96 / 100 ball</b>
+                  </div>
+                </div>
+
+                <!-- Widget 3: Active Course -->
+                <div class="phone-widget lesson-widget">
+                  <div class="widget-top">
+                    <span class="widget-icon">📚</span>
+                    <b>General English (Pre-IELTS)</b>
+                  </div>
+                  <div class="widget-meta">Du, Chor, Ju · 14:00–16:00 (Xona 102)</div>
+                </div>
+
+                <!-- Phone Bottom Nav -->
+                <div class="phone-bottom-nav">
+                  <span class="nav-btn active">🏠</span>
+                  <span class="nav-btn">📖</span>
+                  <span class="nav-btn">💳</span>
+                  <span class="nav-btn">👤</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Notification messages -->
+  <div class="landing-container" style="padding-top: 20px;">
+    {% include "partials/messages.html" %}
+  </div>
+
+  <!-- Search & Stats Bar Section -->
+  <section class="landing-container section-spacing" style="padding-top: 24px;">
+    <!-- Hero Search -->
+    <form method="get" action="{% url 'home' %}#courses" class="hero-search-form">
+      {% if selected_subject %}<input type="hidden" name="subject" value="{{ selected_subject }}">{% endif %}
+      <div class="hero-search-bar">
+        <input type="text" name="q" value="{{ q }}" placeholder="Qaysi kurs yoki fanni o'rganmoqchisiz? (masalan: Python, IELTS, Matematika)..." class="hero-search-input" aria-label="Kurs qidirish">
+        <button type="submit" class="btn hero-search-btn">Qidirish</button>
+        {% if q or selected_subject %}
+          <a href="{% url 'home' %}" class="btn link sm" style="align-self: center;">Filtrlarni tozalash</a>
+        {% endif %}
+      </div>
+    </form>
+
+    <!-- Stats -->
+    <div class="hero-stats">
+      <div class="hero-stat-item">
+        <div class="hero-stat-val">{{ stats.courses_count }}+</div>
+        <div class="hero-stat-lbl">Faol kurslar</div>
+      </div>
+      <div class="hero-stat-item">
+        <div class="hero-stat-val">{{ stats.subjects_count }}+</div>
+        <div class="hero-stat-lbl">Fan yo'nalishlari</div>
+      </div>
+      <div class="hero-stat-item">
+        <div class="hero-stat-val">{{ stats.teachers_count }}+</div>
+        <div class="hero-stat-lbl">Malakali ustozlar</div>
+      </div>
+      <div class="hero-stat-item">
+        <div class="hero-stat-val">{{ stats.students_count }}+</div>
+        <div class="hero-stat-lbl">O'quvchilar</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Subjects Filter Chips -->
+  <section class="landing-container section-spacing" id="subjects">
+    <div class="section-head-center">
+      <h2>Fan yo'nalishlari</h2>
+      <p class="muted">O'zingizni qiziqtirgan fanni tanlang va mavjud guruhlar bilan tanishing</p>
+    </div>
+    <div class="subject-chips">
+      <a href="{% query subject='' %}" class="subject-chip {% if not selected_subject %}active{% endif %}">
+        Barcha fanlar
+      </a>
+      {% for s in subjects %}
+        <a href="{% query subject=s.pk %}" class="subject-chip {% if selected_subject == s.pk|stringformat:'s' %}active{% endif %}">
+          {{ s.name }}
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Courses Grid Section -->
+  <section class="landing-container section-spacing" id="courses">
+    <div class="section-head-center">
+      <h2>Kurslar va ochiq guruhlar</h2>
+      <p class="muted">
+        {% if q %}
+          "<b>{{ q }}</b>" so'rovi bo'yicha natijalar:
+        {% else %}
+          Quyidagi kartochkalardan o'zingizga qulay jadval va guruhni tanlab, kursga ariza topshiring
+        {% endif %}
+      </p>
+    </div>
+
+    {% if groups or other_courses %}
+      <div class="course-grid">
+        {% for g in groups %}
+          <div class="course-card">
+            <div class="card-top-row">
+              <span class="tag tag-finished">{{ g.course.subject.name }}</span>
+              {% if g.free_seats > 0 %}
+                <span class="seat-pill open">🟢 {{ g.free_seats }} ta bo'sh o'rin</span>
+              {% else %}
+                <span class="seat-pill full">🔴 Guruh to'lgan</span>
+              {% endif %}
+            </div>
+
+            <h3 class="course-card-title">{{ g.course.name }}</h3>
+
+            <div class="course-meta-line">
+              <span class="group-name-badge">Guruh: <b>{{ g.name }}</b></span>
+              <span class="course-duration">⏱ {{ g.course.duration_months }} oy</span>
+            </div>
+
+            {% if g.course.description %}
+              <div class="course-card-desc">{{ g.course.description|truncatewords:20 }}</div>
+            {% endif %}
+
+            <div class="course-card-details">
+              <div class="detail-item">
+                <span class="detail-lbl">O'qituvchi:</span>
+                <span class="detail-val"><b>{{ g.teacher|default:"Tayinlanmoqda" }}</b></span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-lbl">Dars jadvali:</span>
+                <span class="detail-val">{{ g.schedule_display }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-lbl">Boshlanish sanasi:</span>
+                <span class="detail-val">{{ g.start_date|date:"d.m.Y" }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-lbl">Xona:</span>
+                <span class="detail-val">{{ g.room|default:"Asosiy bino" }}</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-lbl">O'quvchilar:</span>
+                <span class="detail-val">{{ g.active_students }} / {{ g.capacity }} ta</span>
+              </div>
+            </div>
+
+            <div class="foot">
+              <div class="course-card-price">
+                <span class="price-amount">{{ g.course.monthly_price|money }}</span>
+                <small class="muted">/oy</small>
+              </div>
+
+              <div class="course-card-action">
+                {% if user.is_authenticated and user.is_student %}
+                  {% if g.my_status == 'active' %}
+                    <span class="tag tag-active" title="Siz allaqachon ushbu guruh a'zosisiz">✓ O'qimoqdasiz</span>
+                  {% elif g.my_status == 'pending' %}
+                    <span class="tag tag-pending" title="Arizangiz ma'muriyat tomonidan ko'rib chiqilmoqda">⏳ Ariza topshirilgan</span>
+                  {% elif g.is_full %}
+                    <span class="tag tag-rejected">Joy qolmagan</span>
+                  {% else %}
+                    <form method="post" action="{% url 'student:apply' g.pk %}" data-confirm="&quot;{{ g.course.name }}&quot; ({{ g.name }}) guruhiga ariza topshirasizmi?">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{% url 'home' %}">
+                      <button class="btn sm" type="submit">Ariza topshirish</button>
+                    </form>
+                  {% endif %}
+                {% elif not user.is_authenticated %}
+                  {% if g.is_full %}
+                    <span class="tag tag-rejected">Joy qolmagan</span>
+                  {% else %}
+                    <a href="{% url 'accounts:register' %}" class="btn sm">Kursga yozilish</a>
+                  {% endif %}
+                {% else %}
+                  {% if user.is_admin %}
+                    <a href="{% url 'panel:group_detail' g.pk %}" class="btn link sm">Boshqarish →</a>
+                  {% elif user.is_teacher %}
+                    <a href="{% url 'teacher:dashboard' %}" class="btn link sm">Guruhlarim →</a>
+                  {% endif %}
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+
+        {% for c in other_courses %}
+          <div class="course-card course-card-upcoming">
+            <div class="card-top-row">
+              <span class="tag tag-finished">{{ c.subject.name }}</span>
+              <span class="seat-pill soon">✨ Yangi guruh</span>
+            </div>
+
+            <h3 class="course-card-title">{{ c.name }}</h3>
+
+            <div class="course-meta-line">
+              <span class="course-duration">⏱ Kurs davomiyligi: {{ c.duration_months }} oy</span>
+            </div>
+
+            {% if c.description %}
+              <div class="course-card-desc">{{ c.description|truncatewords:20 }}</div>
+            {% endif %}
+
+            <div class="course-card-details">
+              <div class="detail-item">
+                <span class="detail-lbl">Holat:</span>
+                <span class="detail-val">Qabul tez kunda ochiladi</span>
+              </div>
+              <div class="detail-item">
+                <span class="detail-lbl">Format:</span>
+                <span class="detail-val">Kichik guruhlarda darslar</span>
+              </div>
+            </div>
+
+            <div class="foot">
+              <div class="course-card-price">
+                <span class="price-amount">{{ c.monthly_price|money }}</span>
+                <small class="muted">/oy</small>
+              </div>
+              <div class="course-card-action">
+                <span class="muted sm">Tez kunda start oladi</span>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card empty" style="text-align: center; padding: 40px 20px;">
+        <p style="font-size: 16px; margin-bottom: 12px;">Qidiruv bo'yicha hech qanday kurs yoki guruh topilmadi.</p>
+        <a href="{% url 'home' %}" class="btn">Barcha kurslarni ko'rsatish</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Advantages Section -->
+  <section class="landing-container section-spacing" id="features">
+    <div class="section-head-center">
+      <h2>Nega aynan bizning markazimiz?</h2>
+      <p class="muted">Sifatli ta'lim va har bir o'quvchining shaxsiy rivojlanishi bizning bosh maqsadimizdir</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🏆</div>
+        <h3>Tajribali mutaxassislar</h3>
+        <p class="muted">O'z sohasining yetakchi amaliyotchilari va sertifikatlangan ustozlar jamoasi dars beradi.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">💻</div>
+        <h3>Amaliy loyihalar va portfolio</h3>
+        <p class="muted">Darslar davomida real loyihalar yaratiladi va o'quvchi o'zining shaxsiy portfoliosini shakllantiradi.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <h3>Shaffof shaxsiy kabinet</h3>
+        <p class="muted">O'quvchilar va ota-onalar davomat, to'lovlar, qoldirilgan darslar va to'lov kvitansiyalarini onlayn kuzatishlari mumkin.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📜</div>
+        <h3>Rasmiy sertifikat</h3>
+        <p class="muted">Kursni muvaffaqiyatli tugatgan barcha bitiruvchilarga markazimizning rasmiy sertifikati topshiriladi.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact & Footer Section -->
+  <footer class="landing-footer" id="contact">
+    <div class="landing-container footer-content">
+      <div class="footer-col">
+        <div class="landing-brand footer-brand">
+          <span class="brand-icon">🎓</span>
+          <span class="brand-name">{{ CENTER_NAME }}</span>
+        </div>
+        <p class="muted" style="margin-top: 10px; max-width: 320px;">
+          Zamonaviy texnologiyalar, aniq fanlar va xorijiy tillarni chuqur o'rganish uchun professional ta'lim maskani.
+        </p>
+      </div>
+
+      <div class="footer-col">
+        <h4>Havolalar</h4>
+        <div class="footer-links">
+          <a href="#about">Maktab haqida</a>
+          <a href="#courses">Kurslar</a>
+          <a href="#courses">Tariflar</a>
+          <a href="#features">Natijalar</a>
+          <a href="{% url 'accounts:login' %}">Tizimga kirish</a>
+          <a href="{% url 'accounts:register' %}">Ro'yxatdan o'tish</a>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>Bog'lanish</h4>
+        <div class="footer-links">
+          <span>📍 Toshkent shahri, Markaziy bino</span>
+          <span>📞 +998 (71) 200-00-00</span>
+          <span>✉️ info@oquvmarkazi.uz</span>
+          <span>⏰ Dushanba — Shanba: 08:00 – 20:00</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="landing-container footer-bottom">
+      <div class="muted">© 2026 {{ CENTER_NAME }}. Barcha huquqlar himoyalangan.</div>
+    </div>
+  </footer>
+</div>
+{% endblock %}

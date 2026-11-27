@@ -21,7 +21,14 @@
         <td>{{ c.duration_months }} oy</td>
         <td class="num">{{ c.group_count }}</td>
         <td>{% if c.is_active %}<span class="tag tag-active">Faol</span>{% else %}<span class="tag tag-finished">Nofaol</span>{% endif %}</td>
-        <td class="actions"><a class="btn link" href="{% url 'panel:course_edit' c.pk %}">Tahrirlash</a></td>
+        <td class="actions">
+          <a class="btn link" href="{% url 'panel:course_edit' c.pk %}">Tahrirlash</a>
+          {% if not c.group_count %}
+            <form method="post" action="{% url 'panel:course_delete' c.pk %}" class="inline" data-confirm="&quot;{{ c.name }}&quot; kursini o'chirasizmi?">{% csrf_token %}
+              <button class="btn link danger">O'chirish</button>
+            </form>
+          {% endif %}
+        </td>
       </tr>
     {% endfor %}</tbody>
   </table></div>

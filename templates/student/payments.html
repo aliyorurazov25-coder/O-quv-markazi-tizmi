@@ -13,7 +13,7 @@
   <div class="table-wrap"><table>
     <thead><tr><th>Kvitansiya</th><th>Sana</th><th>Guruh</th><th>Usul</th><th>Izoh</th><th class="num">Summa</th></tr></thead>
     <tbody>{% for p in payments %}
-      <tr><td>#{{ p.receipt_no }}</td><td>{{ p.paid_on|date:"d.m.Y" }}</td><td>{{ p.group }}</td>
+      <tr><td><a href="{% url 'student:payment_receipt' p.pk %}">#{{ p.receipt_no }}</a></td><td>{{ p.paid_on|date:"d.m.Y" }}</td><td>{{ p.group }}</td>
           <td>{{ p.get_method_display }}</td><td>{{ p.note }}</td><td class="num">{{ p.amount|money }}</td></tr>
     {% endfor %}</tbody>
   </table></div>

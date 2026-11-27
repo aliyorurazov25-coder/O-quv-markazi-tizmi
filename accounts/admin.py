@@ -7,12 +7,12 @@ from .models import User
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
     ordering = ["full_name"]
-    list_display = ["full_name", "login", "email", "phone", "role", "is_active", "last_login"]
+    list_display = ["full_name", "login", "phone", "role", "is_active", "last_login"]
     list_filter = ["role", "is_active"]
-    search_fields = ["full_name", "login", "email", "phone"]
+    search_fields = ["full_name", "login", "phone"]
     fieldsets = (
         (None, {"fields": ("login", "password")}),
-        ("Shaxsiy", {"fields": ("full_name", "email", "phone", "role", "must_change_password")}),
+        ("Shaxsiy", {"fields": ("full_name", "phone", "role", "must_change_password")}),
         ("Ruxsatlar", {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
         ("Sanalar", {"fields": ("last_login", "date_joined")}),
     )

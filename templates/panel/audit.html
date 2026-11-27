@@ -5,9 +5,14 @@
 <div class="card">
   <p class="muted">Tizimdagi barcha muhim amallar: kim, qachon, nima qildi va qaysi IP manzildan. Yozuvlarni o'zgartirib yoki o'chirib bo'lmaydi.</p>
   <form method="get" class="toolbar">
-    <select name="action" data-autosubmit><option value="">Barcha amallar</option>
+    <input type="search" name="q" value="{{ q }}" placeholder="Izlash (tavsif, foydalanuvchi, IP)...">
+    <select name="action">
+      <option value="">Barcha amallar</option>
       {% for a in actions %}<option value="{{ a }}" {% if a == action %}selected{% endif %}>{{ a }}</option>{% endfor %}
     </select>
+    <label class="inline-label">dan <input type="date" name="date_from" value="{{ date_from|date:'Y-m-d' }}"></label>
+    <label class="inline-label">gacha <input type="date" name="date_to" value="{{ date_to|date:'Y-m-d' }}"></label>
+    <button class="btn secondary">Qidirish</button>
   </form>
   {% if page %}
   <div class="table-wrap"><table>

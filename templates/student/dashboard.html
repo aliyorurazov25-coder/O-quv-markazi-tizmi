@@ -27,4 +27,46 @@
   {% endif %}
   {% if pending %}<p class="muted">Kutilayotgan arizalar: {{ pending }}</p>{% endif %}
 </div>
+
+{% if pending_enrollments %}
+<div class="card">
+  <h3>Kutilayotgan arizalar</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Fan</th><th>Kurs</th><th>Guruh</th><th>Topshirilgan sana</th><th>Holat</th><th></th></tr></thead>
+    <tbody>{% for e in pending_enrollments %}
+      <tr>
+        <td>{{ e.group.course.subject }}</td>
+        <td>{{ e.group.course.name }}</td>
+        <td><b>{{ e.group.name }}</b></td>
+        <td>{{ e.created_at|date:"d.m.Y H:i" }}</td>
+        <td>{{ e|status_tag }}</td>
+        <td class="actions">
+          <form method="post" action="{% url 'student:application_cancel' e.pk %}" class="inline" data-confirm="Arizani bekor qilmoqchimisiz?">{% csrf_token %}
+            <button class="btn link danger sm">Bekor qilish</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+
+{% if past_enrollments %}
+<div class="card">
+  <h3>A'zoliklar tarixi</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Fan</th><th>Kurs</th><th>Guruh</th><th>Holat</th><th>Qabul</th><th>Chiqqan</th></tr></thead>
+    <tbody>{% for e in past_enrollments %}
+      <tr>
+        <td>{{ e.group.course.subject }}</td>
+        <td>{{ e.group.course.name }}</td>
+        <td>{{ e.group.name }}</td>
+        <td>{{ e|status_tag }}</td>
+        <td>{{ e.activated_on|date:"d.m.Y"|default:"—" }}</td>
+        <td>{{ e.ended_on|date:"d.m.Y"|default:"—" }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
 {% endblock %}

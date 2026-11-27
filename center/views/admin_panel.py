@@ -14,15 +14,15 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.models import User
-from center.forms import (AddStudentToGroupForm, ApproveEnrollmentForm, CancelPaymentForm, CourseForm, GroupForm,
-                          PaymentForm, StudentForm, SubjectForm, TeacherForm)
-from center.models import Attendance, AuditLog, Course, Enrollment, Group, Payment, Subject
+from center.forms import (AddStudentToGroupForm, ApproveEnrollmentForm, CancelPaymentForm, CourseForm, EnrollStudentForm,
+                          GroupForm, PaymentForm, StudentForm, SubjectForm, TeacherForm, VideoLessonForm)
+from center.models import Attendance, AuditLog, Course, Enrollment, Group, Payment, Subject, VideoLesson
 from center.services import attendance as att
 from center.services.audit import audit
 from center.services.billing import compute_balances, debt_by_student
 
 from . import exports
-from .common import admin_required, attendance_sheet, error_text, paginate, parse_date
+from .common import admin_required, attendance_sheet, error_text, int_param, paginate, parse_date, safe_next
 
 
 def _form_page(request, form, *, title, back, success, action, description):
@@ -110,20 +110,34 @@ def subject_delete(request, pk):
 def courses(request):
     qs = Course.objects.select_related("subject").annotate(
         group_count=Count("groups", filter=Q(groups__is_archived=False)))
-    subject_id = request.GET.get("subject", "")
+    subject_id = int_param(request.GET.get("subject"))
     if subject_id:
         qs = qs.filter(subject_id=subject_id)
     return render(request, "panel/courses.html", {
-        "courses": qs, "subjects": Subject.objects.all(), "subject_id": subject_id})
+        "courses": qs, "subjects": Subject.objects.all(), "subject_id": str(subject_id or "")})
 
 
 @admin_required
 def course_edit(request, pk=None):
     obj = get_object_or_404(Course, pk=pk) if pk else None
-    form = CourseForm(request.POST or None, instance=obj, initial={"subject": request.GET.get("subject")})
+    form = CourseForm(request.POST or None, instance=obj, initial={"subject": int_param(request.GET.get("subject"))})
     return _form_page(request, form, title="Kursni tahrirlash" if obj else "Yangi kurs", back=reverse("panel:courses"),
                       success="Kurs saqlandi", action="course_save",
                       description=lambda o: f"Kurs saqlandi: {o}, narx {o.monthly_price}")
+
+
+@admin_required
+@require_POST
+def course_delete(request, pk):
+    obj = get_object_or_404(Course, pk=pk)
+    try:
+        name = str(obj)
+        obj.delete()
+        audit(request, "course_delete", None, f"Kurs o'chirildi: {name}")
+        messages.success(request, f"\"{name}\" kursi o'chirildi")
+    except ProtectedError:
+        messages.error(request, "Bu kursga guruhlar bog'langan — o'chirib bo'lmaydi. Uni nofaol qilishingiz mumkin.")
+    return redirect("panel:courses")
 
 
 # =============================== O'QITUVCHILAR ===============================
@@ -161,6 +175,24 @@ def teacher_toggle(request, pk):
     return redirect("panel:teachers")
 
 
+@admin_required
+@require_POST
+def teacher_delete(request, pk):
+    t = get_object_or_404(User, pk=pk, role=User.Role.TEACHER)
+    try:
+        name = str(t)
+        profile = getattr(t, "teacher_profile", None)
+        with transaction.atomic():
+            if profile:
+                profile.delete()
+            t.delete()
+        audit(request, "teacher_delete", None, f"O'qituvchi o'chirildi: {name}")
+        messages.success(request, f"\"{name}\" o'qituvchisi o'chirildi")
+    except ProtectedError:
+        messages.error(request, "Bu o'qituvchiga guruhlar biriktirilgan yoki tarixi mavjud — o'chirib bo'lmaydi. Uni nofaol qilishingiz mumkin.")
+    return redirect("panel:teachers")
+
+
 # =============================== GURUHLAR ===============================
 @admin_required
 def groups(request):
@@ -168,11 +200,12 @@ def groups(request):
     qs = Group.objects.select_related("course__subject", "teacher").annotate(
         active_students=Count("enrollments", filter=Q(enrollments__status="active")))
     qs = qs.filter(is_archived=(show == "archived"))
-    if request.GET.get("teacher"):
-        qs = qs.filter(teacher_id=request.GET["teacher"])
+    teacher_id = int_param(request.GET.get("teacher"))
+    if teacher_id:
+        qs = qs.filter(teacher_id=teacher_id)
     return render(request, "panel/groups.html", {
         "groups": qs, "show": show, "teachers": User.objects.filter(role=User.Role.TEACHER),
-        "teacher_id": request.GET.get("teacher", "")})
+        "teacher_id": str(teacher_id or "")})
 
 
 @admin_required
@@ -209,8 +242,11 @@ def group_detail(request, pk):
         rate = att.attendance_rate(Attendance.objects.filter(group=group, student=e.student))
         rows.append({"e": e, "balance": balances.get(e.student_id), "rate": rate})
     history = group.enrollments.exclude(status=Enrollment.Status.ACTIVE).select_related("student")[:50]
+    recent_lessons = (Attendance.objects.filter(group=group).values("date")
+                      .annotate(total=Count("id"), came=Count("id", filter=Q(status__in=["present", "late"])))
+                      .order_by("-date")[:10])
     return render(request, "panel/group_detail.html", {
-        "group": group, "rows": rows, "history": history, "add_form": add_form})
+        "group": group, "rows": rows, "history": history, "add_form": add_form, "recent_lessons": recent_lessons})
 
 
 @admin_required
@@ -223,7 +259,7 @@ def enrollment_finish(request, pk):
         messages.success(request, f"{e.student} guruhdan chiqarildi. Qarz hisobi shu kun bilan to'xtadi.")
     except ValidationError as ex:
         messages.error(request, error_text(ex))
-    return redirect(request.POST.get("next") or reverse("panel:group_detail", args=[e.group_id]))
+    return redirect(safe_next(request, reverse("panel:group_detail", args=[e.group_id])))
 
 
 @admin_required
@@ -248,6 +284,21 @@ def group_archive(request, pk):
     return redirect("panel:group_detail", pk=group.pk)
 
 
+@admin_required
+@require_POST
+def group_delete(request, pk):
+    group = get_object_or_404(Group, pk=pk)
+    try:
+        name = str(group)
+        group.delete()
+        audit(request, "group_delete", None, f"Guruh o'chirildi: {name}")
+        messages.success(request, f"\"{name}\" guruhi o'chirildi")
+        return redirect("panel:groups")
+    except ProtectedError:
+        messages.error(request, "Bu guruhda o'quvchilar, davomat yoki to'lovlar mavjud — o'chirib bo'lmaydi. Guruhni arxivlashingiz mumkin.")
+        return redirect("panel:group_detail", pk=group.pk)
+
+
 # =============================== O'QUVCHILAR ===============================
 @admin_required
 def students(request):
@@ -268,6 +319,11 @@ def students(request):
         qs = qs.filter(pk__in=[k for k, v in debts.items() if v > 0])
     else:
         debts = debt_by_student()
+    if request.GET.get("export") == "csv":
+        all_students = list(qs.order_by("full_name"))
+        for s in all_students:
+            s.debt = debts.get(s.pk, 0)
+        return exports.students_csv(all_students)
     page = paginate(request, qs.order_by("full_name"))
     for s in page:
         s.debt = debts.get(s.pk, 0)
@@ -291,6 +347,20 @@ def student_edit(request, pk=None):
 @admin_required
 def student_detail(request, pk):
     s = get_object_or_404(User, pk=pk, role=User.Role.STUDENT)
+    enroll_form = EnrollStudentForm(s, request.POST or None if "enroll_group" in request.POST else None)
+    if request.method == "POST" and "enroll_group" in request.POST and enroll_form.is_valid():
+        group = enroll_form.cleaned_data["group"]
+        price = enroll_form.cleaned_data["monthly_price"]
+        try:
+            with transaction.atomic():
+                e = Enrollment.objects.create(student=s, group=group, note="Admin tomonidan o'quvchi profilidan qo'shildi")
+                e.transition(Enrollment.Status.ACTIVE, monthly_price=price)
+            audit(request, "enroll_add", e, f"{s} → {group} guruhiga qo'shildi (narx {e.monthly_price})")
+            messages.success(request, f"{s} {group} guruhiga muvaffaqiyatli qo'shildi")
+            return redirect("panel:student_detail", pk=s.pk)
+        except ValidationError as ex:
+            messages.error(request, error_text(ex))
+
     balances = compute_balances(student=s)
     enrollments = s.enrollments.select_related("group__course").order_by("-created_at")
     for e in enrollments:
@@ -299,6 +369,7 @@ def student_detail(request, pk):
         "s": s, "balances": balances, "enrollments": enrollments,
         "total_debt": sum(b.debt for b in balances),
         "payments": s.payments.select_related("group", "received_by")[:30],
+        "enroll_form": enroll_form,
     })
 
 
@@ -322,6 +393,21 @@ def student_toggle(request, pk):
     audit(request, "student_toggle", s, msg)
     messages.success(request, msg)
     return redirect("panel:student_detail", pk=s.pk)
+
+
+@admin_required
+@require_POST
+def student_delete(request, pk):
+    s = get_object_or_404(User, pk=pk, role=User.Role.STUDENT)
+    try:
+        name = str(s)
+        s.delete()
+        audit(request, "student_delete", None, f"O'quvchi o'chirildi: {name}")
+        messages.success(request, f"\"{name}\" o'quvchisi o'chirildi")
+        return redirect("panel:students")
+    except ProtectedError:
+        messages.error(request, "Bu o'quvchining a'zolik, davomat yoki to'lov tarixi mavjud — o'chirib bo'lmaydi. Uni nofaol qilishingiz mumkin.")
+        return redirect("panel:student_detail", pk=pk)
 
 
 @admin_required
@@ -371,7 +457,7 @@ def enrollment_decide(request, pk, decision):
         messages.success(request, msg)
     except ValidationError as ex:
         messages.error(request, error_text(ex))
-    return redirect(request.POST.get("next") or reverse("panel:enrollments"))
+    return redirect(safe_next(request, reverse("panel:enrollments")))
 
 
 # =============================== TO'LOVLAR ===============================
@@ -379,6 +465,7 @@ def _filtered_payments(request):
     qs = Payment.objects.select_related("student", "group", "received_by", "cancelled_by")
     f = {
         "q": request.GET.get("q", "").strip(),
+        "group": request.GET.get("group", "").strip(),
         "method": request.GET.get("method", ""),
         "state": request.GET.get("state", "valid"),
         "date_from": parse_date(request.GET.get("date_from")),
@@ -386,6 +473,8 @@ def _filtered_payments(request):
     }
     if f["q"]:
         qs = qs.filter(Q(student__full_name__icontains=f["q"]) | Q(student__phone__icontains=f["q"]))
+    if int_param(f["group"]):
+        qs = qs.filter(group_id=int_param(f["group"]))
     if f["method"]:
         qs = qs.filter(method=f["method"])
     if f["state"] == "valid":
@@ -406,7 +495,12 @@ def payments(request):
         return exports.payments_csv(qs)
     total = qs.filter(is_cancelled=False).aggregate(s=Sum("amount"))["s"] or 0
     return render(request, "panel/payments.html", {
-        "page": paginate(request, qs), "f": f, "total": total, "methods": Payment.Method.choices})
+        "page": paginate(request, qs),
+        "f": f,
+        "total": total,
+        "methods": Payment.Method.choices,
+        "groups": Group.objects.select_related("course").all(),
+    })
 
 
 @admin_required
@@ -472,7 +566,57 @@ def attendance(request):
 def audit_log(request):
     qs = AuditLog.objects.select_related("actor")
     action = request.GET.get("action", "")
+    q = request.GET.get("q", "").strip()
+    date_from = parse_date(request.GET.get("date_from"))
+    date_to = parse_date(request.GET.get("date_to"))
     if action:
         qs = qs.filter(action=action)
+    if q:
+        qs = qs.filter(Q(description__icontains=q) | Q(actor__full_name__icontains=q) | Q(actor__login__icontains=q) | Q(ip__icontains=q))
+    if date_from:
+        qs = qs.filter(created_at__date__gte=date_from)
+    if date_to:
+        qs = qs.filter(created_at__date__lte=date_to)
     actions = AuditLog.objects.values_list("action", flat=True).distinct().order_by("action")
-    return render(request, "panel/audit.html", {"page": paginate(request, qs, 50), "action": action, "actions": actions})
+    return render(request, "panel/audit.html", {
+        "page": paginate(request, qs, 50),
+        "action": action,
+        "actions": actions,
+        "q": q,
+        "date_from": date_from,
+        "date_to": date_to,
+    })
+
+
+# =============================== VIDEO DARSLAR ===============================
+@admin_required
+def lessons(request):
+    qs = (VideoLesson.objects.select_related("subject", "course")
+          .annotate(done_count=Count("student_progress", filter=Q(student_progress__is_completed=True)))
+          .order_by("subject__name", "order", "id"))
+    subject_id = int_param(request.GET.get("subject"))
+    if subject_id:
+        qs = qs.filter(subject_id=subject_id)
+    return render(request, "panel/lessons.html", {
+        "lessons": qs, "subjects": Subject.objects.all(), "subject_id": str(subject_id or "")})
+
+
+@admin_required
+def lesson_edit(request, pk=None):
+    obj = get_object_or_404(VideoLesson, pk=pk) if pk else None
+    form = VideoLessonForm(request.POST or None, instance=obj,
+                           initial={"subject": int_param(request.GET.get("subject"))})
+    return _form_page(request, form, title="Video darsni tahrirlash" if obj else "Yangi video dars",
+                      back=reverse("panel:lessons"), success="Video dars saqlandi", action="lesson_save",
+                      description=lambda o: f"Video dars saqlandi: {o}")
+
+
+@admin_required
+@require_POST
+def lesson_delete(request, pk):
+    obj = get_object_or_404(VideoLesson, pk=pk)
+    name = str(obj)
+    obj.delete()
+    audit(request, "lesson_delete", None, f"Video dars o'chirildi: {name}")
+    messages.success(request, f"\"{obj.title}\" darsi o'chirildi")
+    return redirect("panel:lessons")

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Video darslar{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Video darslar</h1></div>
+{% if total %}
+<div class="stats">
+  <div class="stat"><div class="label">Jami darslar</div><div class="value">{{ total }}</div></div>
+  <div class="stat"><div class="label">O'rganilgan</div><div class="value">{{ done }}</div></div>
+  <div class="stat"><div class="label">O'zlashtirish</div><div class="value">{{ pct }}%</div></div>
+</div>
+{% for sec in sections %}
+<div class="card">
+  <div class="lesson-section-head">
+    <h2>{{ sec.subject.name }}</h2>
+    <span class="muted">{{ sec.done }} / {{ sec.lessons|length }} dars</span>
+  </div>
+  <div class="progress" role="progressbar" aria-valuenow="{{ sec.pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width: {{ sec.pct }}%"></div></div>
+  <ul class="lesson-list">
+    {% for l in sec.lessons %}
+    <li class="{% if l.is_done %}done{% endif %}">
+      <a href="{% url 'student:lesson_detail' l.pk %}">
+        <span class="lesson-mark">{% if l.is_done %}✓{% else %}{{ l.order }}{% endif %}</span>
+        <span class="lesson-title">{{ l.title }}{% if l.course %} <small class="muted">· {{ l.course.name }}</small>{% endif %}</span>
+        <span class="muted">{{ l.duration_minutes }} daq.</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endfor %}
+{% else %}
+<div class="card"><div class="empty">Hozircha siz uchun video darslar yo'q. Darslar faol guruhingiz fanlari bo'yicha qo'shilganda shu yerda ko'rinadi.</div></div>
+{% endif %}
+{% endblock %}

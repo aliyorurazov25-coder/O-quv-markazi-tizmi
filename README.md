@@ -90,9 +90,15 @@ Barcha rollar profilni tahrirlay va parolni almashtira oladi.
 - **O'quvchi** nofaol qilinadi: guruhlardan chiqariladi, tizimga kira olmaydi, tarixi saqlanadi.
 - **Guruh** arxivlanadi.
 - Bog'liq yozuvlar ma'lumotlar bazasi darajasida `PROTECT` bilan himoyalangan.
+- Paneldagi **"O'chirish"** tugmasi faqat tarixi yo'q (xato kiritilgan) kurs, guruh, o'quvchi yoki o'qituvchi uchun ishlaydi. Tarixi bor yozuvni o'chirishga urinilsa, rad etiladi.
 
 ### A'zolik holatlari
 `Kutilmoqda → Faol / Rad etilgan`, `Faol → Tugatgan`. Boshqa o'tishlarga ruxsat yo'q: masalan, faol a'zolikni "rad etib" qarzni yo'qotib bo'lmaydi.
+
+### Video darslar
+- Admin **Panel → Video darslar** bo'limida YouTube, Vimeo yoki to'g'ridan-to'g'ri `.mp4/.webm` havolali dars qo'shadi. Darsni butun fanga yoki aniq bir kursga biriktirish mumkin.
+- O'quvchi faqat **faol a'zo bo'lgan** fan/kurs darslarini ko'radi va har birini "o'rgandim" deb belgilaydi. O'zlashtirish foizi fanlar kesimida ko'rsatiladi.
+- Faqat `http(s)` havolalar qabul qilinadi; YouTube `youtube-nocookie.com` orqali ochiladi.
 
 ### Davomat
 Har bir o'quvchi uchun holat (Keldi / Kechikdi / Sababli / Kelmadi) **aniq tanlanishi shart**, standart qiymat yo'q. Kelajak sanaga va guruh boshlanishidan oldingi sanaga davomat qilib bo'lmaydi.
@@ -105,6 +111,7 @@ Har bir o'quvchi uchun holat (Keldi / Kechikdi / Sababli / Kelmadi) **aniq tanla
 | Kirish cheklovi | Faqat **xato** urinishlar sanaladi, kalit (IP + login). Bitta Wi-Fi dagi boshqa foydalanuvchilar bloklanmaydi |
 | Sessiyalar | 8 soat, brauzer yopilganda tugaydi. Parol almashtirilganda boshqa qurilmalardagi sessiyalar bekor bo'ladi |
 | CSRF, XSS | Django CSRF himoyasi, shablonlarda avtomatik escape, `Content-Security-Policy` (inline skript taqiqlangan) |
+| Yo'naltirishlar | `next` parametri faqat shu saytdagi manzilga yo'naltiradi (open redirect himoyasi) |
 | Sarlavhalar | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`; HTTPS rejimida HSTS va secure cookie |
 | Maxfiy kalit | `SECRET_KEY` bo'lmasa server **ishga tushmaydi** (standart kalit bilan ishlamaydi) |
 | Audit | Kirish, to'lov, bekor qilish, davomat va boshqa amallar o'zgartirib bo'lmaydigan jurnalga yoziladi |
@@ -113,8 +120,11 @@ Har bir o'quvchi uchun holat (Keldi / Kechikdi / Sababli / Kelmadi) **aniq tanla
 ## Texnik xizmat
 
 ```bash
-# Testlar (45 ta; joriy bazada — SQL Server'da test_OquvMarkazi vaqtincha yaratiladi)
+# Testlar (79 ta; har bir sahifani har bir rol bilan ochib chiqadigan smoke test ham bor; joriy bazada — SQL Server'da test_OquvMarkazi vaqtincha yaratiladi)
 .venv\Scripts\python manage.py test
+
+# Sinov uchun demo ma'lumotlar (faqat DEBUG=1 da; zaif parolli demo foydalanuvchilar yaratadi)
+.venv\Scripts\python manage.py seed_demo_data
 
 # Zaxira nusxa (server ishlab turganda ham xavfsiz)
 .venv\Scripts\python manage.py backup
