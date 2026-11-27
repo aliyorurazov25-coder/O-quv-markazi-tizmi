@@ -12,6 +12,9 @@
   <div class="stat"><div class="label">Jami to'langan</div><div class="value">{{ paid|money }}</div></div>
   <div class="stat {% if debt %}danger{% endif %}"><div class="label">Qarz</div><div class="value">{{ debt|money }}</div></div>
 </div>
+{% if review_count %}
+  <div class="alert warning"><b>Takrorlash ro'yxatingizda {{ review_count }} ta dars bor.</b> <a href="{% url 'student:lessons' %}">Video kutubxonada qayta ko'rib chiqing →</a></div>
+{% endif %}
 <div class="card">
   <h3>Mening guruhlarim</h3>
   {% if active %}

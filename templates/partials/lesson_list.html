@@ -1,0 +1,16 @@
+<ul class="lesson-list">
+  {% for l in lessons %}
+  <li class="{% if l.is_done %}done{% elif l.needs_review %}review{% endif %}">
+    <a href="{% url 'student:lesson_detail' l.pk %}">
+      <span class="lesson-mark">{% if l.is_done %}✓{% elif l.needs_review %}?{% else %}{{ l.order }}{% endif %}</span>
+      <span class="lesson-title">
+        {{ l.title }}
+        {% if show_subject %}<small class="muted">· {{ l.subject.name }}</small>{% endif %}
+        {% if l.course %}<small class="muted">· {{ l.course.name }}</small>{% endif %}
+        {% if l.needs_review %}<span class="tag tag-pending">Takrorlash kerak</span>{% endif %}
+      </span>
+      <span class="muted">{{ l.duration_minutes }} daq.</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>

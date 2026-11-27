@@ -2,6 +2,7 @@
 {% block title %}Video darslar{% endblock %}
 {% block content %}
 <div class="page-head"><h1>Video darslar</h1><a class="btn" href="{% url 'panel:lesson_create' %}{% if subject_id %}?subject={{ subject_id }}{% endif %}">+ Yangi dars</a></div>
+<p class="muted">Har bir fanning o'z video darsligi. "Tushunmagan" ustuni — darsni tushunmadim deb belgilagan o'quvchilar soni: bu mavzuni darsda qayta tushuntirish yoki qo'shimcha video qo'shish kerakligini bildiradi.</p>
 <div class="card">
   <form method="get" class="toolbar">
     <select name="subject" data-autosubmit>
@@ -11,7 +12,7 @@
   </form>
   {% if lessons %}
   <div class="table-wrap"><table>
-    <thead><tr><th class="num">№</th><th>Mavzu</th><th>Fan</th><th>Kurs</th><th class="num">Davomiyligi</th><th class="num">O'rgangan o'quvchilar</th><th>Holat</th><th></th></tr></thead>
+    <thead><tr><th class="num">№</th><th>Mavzu</th><th>Fan</th><th>Kurs</th><th class="num">Davomiyligi</th><th class="num">O'rgangan</th><th class="num" title="Tushunmadim deb belgilagan o'quvchilar">Tushunmagan</th><th>Holat</th><th></th></tr></thead>
     <tbody>{% for l in lessons %}
       <tr class="{% if not l.is_active %}row-muted{% endif %}">
         <td class="num">{{ l.order }}</td>
@@ -20,6 +21,7 @@
         <td>{{ l.course.name|default:"Barcha kurslar" }}</td>
         <td class="num">{{ l.duration_minutes }} daq.</td>
         <td class="num">{{ l.done_count }}</td>
+        <td class="num">{% if l.review_count %}<span class="tag tag-pending">{{ l.review_count }}</span>{% else %}0{% endif %}</td>
         <td>{% if l.is_active %}<span class="tag tag-active">Faol</span>{% else %}<span class="tag tag-finished">Nofaol</span>{% endif %}</td>
         <td class="actions">
           <a class="btn link" href="{% url 'panel:lesson_edit' l.pk %}">Tahrirlash</a>

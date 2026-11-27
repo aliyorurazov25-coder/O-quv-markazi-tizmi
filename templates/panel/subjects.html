@@ -5,13 +5,14 @@
 <div class="card">
   {% if subjects %}
   <div class="table-wrap"><table>
-    <thead><tr><th>Fan</th><th>Tavsif</th><th class="num">Kurslar</th><th class="num">O'qituvchilar</th><th class="num">Faol o'quvchilar</th><th>Holat</th><th></th></tr></thead>
+    <thead><tr><th>Fan</th><th>Tavsif</th><th class="num">Kurslar</th><th class="num">O'qituvchilar</th><th class="num">Video darslar</th><th class="num">Faol o'quvchilar</th><th>Holat</th><th></th></tr></thead>
     <tbody>{% for s in subjects %}
       <tr class="{% if not s.is_active %}row-muted{% endif %}">
         <td><b>{{ s.name }}</b></td>
         <td>{{ s.description|truncatechars:60 }}</td>
         <td class="num"><a href="{% url 'panel:courses' %}?subject={{ s.pk }}">{{ s.course_count }}</a></td>
         <td class="num">{{ s.teacher_count }}</td>
+        <td class="num"><a href="{% url 'panel:lessons' %}?subject={{ s.pk }}">{{ s.lesson_count }}</a></td>
         <td class="num">{{ s.student_count }}</td>
         <td>{% if s.is_active %}<span class="tag tag-active">Faol</span>{% else %}<span class="tag tag-finished">Nofaol</span>{% endif %}</td>
         <td class="actions">

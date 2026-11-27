@@ -33,6 +33,8 @@ def dashboard(request):
         "paid": sum(b.paid for b in balances),
         "rate": att.attendance_rate(Attendance.objects.filter(student=me)),
         "pending": pending_enrollments.count(),
+        "review_count": LessonProgress.objects.filter(student=me, needs_review=True,
+                                                      lesson__in=_my_lessons(me)).count(),
     })
 
 
@@ -117,6 +119,11 @@ def application_cancel(request, pk):
     return redirect("student:dashboard")
 
 
+def _my_subject_ids(student):
+    return (student.enrollments.filter(status=Enrollment.Status.ACTIVE)
+            .values_list("group__course__subject_id", flat=True).distinct())
+
+
 def _my_lessons(student):
     """O'quvchi faqat faol a'zo bo'lgan fanlar/kurslarning faol darslarini ko'radi."""
     active = student.enrollments.filter(status=Enrollment.Status.ACTIVE)
@@ -127,36 +134,83 @@ def _my_lessons(student):
             .select_related("subject", "course"))
 
 
+def _attach_progress(student, lessons):
+    """Har bir darsga o'quvchining holatini qo'shadi: is_done / needs_review."""
+    rows = LessonProgress.objects.filter(student=student, lesson__in=[l.pk for l in lessons])
+    state = {r.lesson_id: r for r in rows}
+    for lesson in lessons:
+        r = state.get(lesson.pk)
+        lesson.is_done = bool(r and r.is_completed)
+        lesson.needs_review = bool(r and r.needs_review)
+    return lessons
+
+
+def _search(qs, q):
+    """Mavzu, konspekt yoki kurs nomi bo'yicha qidirish (har bir so'z alohida tekshiriladi)."""
+    for word in q.split()[:5]:
+        qs = qs.filter(Q(title__icontains=word) | Q(description__icontains=word) | Q(course__name__icontains=word))
+    return qs
+
+
 @student_required
 def lessons(request):
-    items = list(_my_lessons(request.user).order_by("subject__name", "order", "id"))
-    done = set(LessonProgress.objects.filter(student=request.user, is_completed=True,
-                                             lesson__in=items).values_list("lesson_id", flat=True))
-    by_subject = {}
-    for lesson in items:
-        lesson.is_done = lesson.pk in done
-        by_subject.setdefault(lesson.subject, []).append(lesson)
-    sections = []
-    for subject, rows in by_subject.items():
-        completed = sum(1 for r in rows if r.is_done)
-        sections.append({"subject": subject, "lessons": rows, "done": completed,
-                         "pct": round(completed * 100 / len(rows))})
-    total = len(items)
+    """Video kutubxona: fanlar kartochkalari, qidiruv va takrorlash ro'yxati."""
+    me = request.user
+    q = request.GET.get("q", "").strip()[:100]
+    my_lessons = _my_lessons(me)
+
+    results = None
+    if q:
+        results = _attach_progress(me, list(_search(my_lessons, q).order_by("subject__name", "order", "id")))
+
+    all_lessons = _attach_progress(me, list(my_lessons.order_by("subject__name", "order", "id")))
+    subjects = Subject.objects.filter(pk__in=_my_subject_ids(me)).order_by("name")
+    cards = []
+    for subject in subjects:
+        rows = [l for l in all_lessons if l.subject_id == subject.pk]
+        done = sum(1 for l in rows if l.is_done)
+        cards.append({
+            "subject": subject, "total": len(rows), "done": done,
+            "review": sum(1 for l in rows if l.needs_review),
+            "pct": round(done * 100 / len(rows)) if rows else 0,
+        })
+    review_list = [l for l in all_lessons if l.needs_review]
+    total = len(all_lessons)
+    done_total = sum(1 for l in all_lessons if l.is_done)
     return render(request, "student/lessons.html", {
-        "sections": sections, "total": total, "done": len(done),
-        "pct": round(len(done) * 100 / total) if total else 0})
+        "q": q, "results": results, "cards": cards, "review_list": review_list,
+        "total": total, "done": done_total, "pct": round(done_total * 100 / total) if total else 0,
+    })
+
+
+@student_required
+def subject_lessons(request, subject_id):
+    """Bitta fanning video darsligi (faqat o'quvchi o'qiyotgan fan)."""
+    me = request.user
+    subject = get_object_or_404(Subject, pk=subject_id, pk__in=_my_subject_ids(me))
+    q = request.GET.get("q", "").strip()[:100]
+    qs = _my_lessons(me).filter(subject=subject)
+    if q:
+        qs = _search(qs, q)
+    items = _attach_progress(me, list(qs.order_by("order", "id")))
+    all_count = _my_lessons(me).filter(subject=subject).count()
+    done = LessonProgress.objects.filter(student=me, lesson__in=_my_lessons(me).filter(subject=subject),
+                                         is_completed=True).count()
+    return render(request, "student/subject_lessons.html", {
+        "subject": subject, "lessons": items, "q": q, "total": all_count, "done": done,
+        "pct": round(done * 100 / all_count) if all_count else 0,
+    })
 
 
 @student_required
 def lesson_detail(request, pk):
     lesson = get_object_or_404(_my_lessons(request.user), pk=pk)
-    progress = LessonProgress.objects.filter(student=request.user, lesson=lesson).first()
+    _attach_progress(request.user, [lesson])
     siblings = list(_my_lessons(request.user).filter(subject=lesson.subject).order_by("order", "id")
                     .values_list("pk", flat=True))
     idx = siblings.index(lesson.pk)
     return render(request, "student/lesson_detail.html", {
         "lesson": lesson,
-        "is_done": bool(progress and progress.is_completed),
         "prev_id": siblings[idx - 1] if idx > 0 else None,
         "next_id": siblings[idx + 1] if idx + 1 < len(siblings) else None,
     })
@@ -164,14 +218,23 @@ def lesson_detail(request, pk):
 
 @student_required
 @require_POST
-def lesson_toggle(request, pk):
+def lesson_mark(request, pk):
+    """Dars holatini belgilash: done — o'rgandim, review — tushunmadim, none — belgini olib tashlash."""
     lesson = get_object_or_404(_my_lessons(request.user), pk=pk)
+    status = request.POST.get("status")
+    if status not in ("done", "review", "none"):
+        messages.error(request, "Noto'g'ri amal")
+        return redirect("student:lesson_detail", pk=lesson.pk)
     progress, _ = LessonProgress.objects.get_or_create(student=request.user, lesson=lesson)
-    progress.is_completed = not progress.is_completed
+    progress.is_completed = status == "done"
+    progress.needs_review = status == "review"
     progress.completed_at = timezone.now() if progress.is_completed else None
-    progress.save(update_fields=["is_completed", "completed_at", "updated_at"])
-    if progress.is_completed:
+    progress.save(update_fields=["is_completed", "needs_review", "completed_at", "updated_at"])
+    if status == "done":
         messages.success(request, f"\"{lesson.title}\" darsi o'rganildi deb belgilandi")
+    elif status == "review":
+        messages.info(request, f"\"{lesson.title}\" takrorlash ro'yxatiga qo'shildi. Videoni qayta ko'rib chiqing, "
+                               "tushunmasangiz o'qituvchingizdan so'rang.")
     else:
         messages.info(request, f"\"{lesson.title}\" darsidan belgi olib tashlandi")
     return redirect("student:lesson_detail", pk=lesson.pk)

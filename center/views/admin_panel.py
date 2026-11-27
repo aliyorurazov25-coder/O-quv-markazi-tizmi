@@ -78,6 +78,7 @@ def subjects(request):
     qs = Subject.objects.annotate(
         course_count=Count("courses", distinct=True),
         teacher_count=Count("teachers", distinct=True),
+        lesson_count=Count("video_lessons", distinct=True),
         student_count=Count("courses__groups__enrollments", filter=Q(courses__groups__enrollments__status="active"), distinct=True),
     )
     return render(request, "panel/subjects.html", {"subjects": qs})
@@ -592,7 +593,8 @@ def audit_log(request):
 @admin_required
 def lessons(request):
     qs = (VideoLesson.objects.select_related("subject", "course")
-          .annotate(done_count=Count("student_progress", filter=Q(student_progress__is_completed=True)))
+          .annotate(done_count=Count("student_progress", filter=Q(student_progress__is_completed=True)),
+                    review_count=Count("student_progress", filter=Q(student_progress__needs_review=True)))
           .order_by("subject__name", "order", "id"))
     subject_id = int_param(request.GET.get("subject"))
     if subject_id:

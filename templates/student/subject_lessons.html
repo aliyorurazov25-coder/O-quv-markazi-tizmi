@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ subject.name }} — video darslar{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ subject.name }}: video darslik</h1>
+  <a class="btn secondary" href="{% url 'student:lessons' %}">← Barcha fanlar</a>
+</div>
+{% if total %}
+<div class="stats">
+  <div class="stat"><div class="label">Darslar</div><div class="value">{{ total }}</div></div>
+  <div class="stat"><div class="label">O'rganilgan</div><div class="value">{{ done }}</div></div>
+  <div class="stat"><div class="label">O'zlashtirish</div><div class="value">{{ pct }}%</div></div>
+</div>
+{% endif %}
+<div class="card">
+  {% if total %}
+  <form method="get" class="lesson-search">
+    <div class="lesson-search-row">
+      <input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="{{ subject.name }} bo'yicha mavzu qidirish..." aria-label="Mavzu qidirish">
+      <button type="submit" class="btn">Qidirish</button>
+      {% if q %}<a class="btn secondary" href="{% url 'student:subject_lessons' subject.pk %}">Tozalash</a>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+  {% if lessons %}
+    {% include "partials/lesson_list.html" %}
+  {% elif q %}
+    <div class="empty">"{{ q }}" bo'yicha video topilmadi</div>
+  {% else %}
+    <div class="empty">Bu fan uchun hali video darslar qo'shilmagan</div>
+  {% endif %}
+</div>
+{% endblock %}

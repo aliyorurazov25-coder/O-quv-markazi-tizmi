@@ -323,6 +323,7 @@ class LessonProgress(TimeStamped):
     lesson = models.ForeignKey(VideoLesson, verbose_name="Dars", on_delete=models.CASCADE, related_name="student_progress")
     is_completed = models.BooleanField("Ko'rildi / O'rganildi", default=False)
     completed_at = models.DateTimeField("Tugatilgan vaqt", null=True, blank=True)
+    needs_review = models.BooleanField("Tushunmadim — qayta ko'rish kerak", default=False)
 
     class Meta:
         verbose_name = "Dars o'zlashtirish holati"
@@ -332,4 +333,5 @@ class LessonProgress(TimeStamped):
         ]
 
     def __str__(self):
-        return f"{self.student}: {self.lesson} ({'Bajarildi' if self.is_completed else 'Kutilmoqda'})"
+        state = "O'rganildi" if self.is_completed else "Tushunmadi" if self.needs_review else "Kutilmoqda"
+        return f"{self.student}: {self.lesson} ({state})"

@@ -978,3 +978,17 @@ input:disabled { background: var(--bg); color: var(--muted); }
 .lesson-notes-title { font-size: 17px; margin: 16px 0 8px; }
 .lesson-notes { line-height: 1.6; }
 .lesson-actions { flex-wrap: wrap; }
+
+/* ===== Video kutubxona ===== */
+.card-title, .section-title { font-size: 18px; margin: 0 0 10px; }
+.section-title { margin: 8px 0 12px; }
+.lesson-search label { display: block; margin-bottom: 8px; font-weight: 500; }
+.lesson-search-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.lesson-search-row input { flex: 1 1 240px; min-width: 0; }
+.subject-card { color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+.subject-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+.subject-card .progress { margin: 4px 0 0; }
+.lesson-list li.review .lesson-mark { background: var(--warning-soft); color: var(--warning); }
+.lesson-list .tag { margin-left: 6px; vertical-align: middle; }
+.review-card { border-left: 4px solid var(--warning); }
+form.lesson-mark-form { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }

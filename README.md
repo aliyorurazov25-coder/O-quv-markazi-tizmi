@@ -95,10 +95,12 @@ Barcha rollar profilni tahrirlay va parolni almashtira oladi.
 ### A'zolik holatlari
 `Kutilmoqda → Faol / Rad etilgan`, `Faol → Tugatgan`. Boshqa o'tishlarga ruxsat yo'q: masalan, faol a'zolikni "rad etib" qarzni yo'qotib bo'lmaydi.
 
-### Video darslar
-- Admin **Panel → Video darslar** bo'limida YouTube, Vimeo yoki to'g'ridan-to'g'ri `.mp4/.webm` havolali dars qo'shadi. Darsni butun fanga yoki aniq bir kursga biriktirish mumkin.
-- O'quvchi faqat **faol a'zo bo'lgan** fan/kurs darslarini ko'radi va har birini "o'rgandim" deb belgilaydi. O'zlashtirish foizi fanlar kesimida ko'rsatiladi.
-- Faqat `http(s)` havolalar qabul qilinadi; YouTube `youtube-nocookie.com` orqali ochiladi.
+### Video darslar (har bir fanning o'z video darsligi)
+- Admin **Panel → Video darslar** bo'limida har bir fanga YouTube, Vimeo yoki `.mp4/.webm` havolali dars qo'shadi. Darsni butun fanga yoki aniq bir kursga biriktirish mumkin. **Fanlar** jadvalida har bir fanning video darslari soni ko'rinadi.
+- O'quvchi **Video darslar** bo'limida o'qiyotgan har bir fanining kutubxonasini ochadi. **Mavzu bo'yicha qidiradi**, masalan "kasrlar" deb yozib, tushunmagan mavzusining videosini topadi.
+- Har bir darsni **"O'rgandim"** yoki **"Tushunmadim, qayta ko'raman"** deb belgilaydi. Tushunmagan darslar **Takrorlash ro'yxati**ga tushadi va bosh sahifada eslatma chiqadi.
+- Admin har bir dars bo'yicha nechta o'quvchi tushunmaganini ko'radi. Bu mavzuni darsda qayta tushuntirish kerakligini bildiradi.
+- O'quvchi faqat **faol a'zo bo'lgan** fan/kurs darslarini ko'radi. Faqat `http(s)` havolalar qabul qilinadi.
 
 ### Davomat
 Har bir o'quvchi uchun holat (Keldi / Kechikdi / Sababli / Kelmadi) **aniq tanlanishi shart**, standart qiymat yo'q. Kelajak sanaga va guruh boshlanishidan oldingi sanaga davomat qilib bo'lmaydi.
@@ -120,7 +122,7 @@ Har bir o'quvchi uchun holat (Keldi / Kechikdi / Sababli / Kelmadi) **aniq tanla
 ## Texnik xizmat
 
 ```bash
-# Testlar (79 ta; har bir sahifani har bir rol bilan ochib chiqadigan smoke test ham bor; joriy bazada — SQL Server'da test_OquvMarkazi vaqtincha yaratiladi)
+# Testlar (85 ta; har bir sahifani har bir rol bilan ochib chiqadigan smoke test ham bor; joriy bazada — SQL Server'da test_OquvMarkazi vaqtincha yaratiladi)
 .venv\Scripts\python manage.py test
 
 # Sinov uchun demo ma'lumotlar (faqat DEBUG=1 da; zaif parolli demo foydalanuvchilar yaratadi)

@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <h1>{{ lesson.title }}</h1>
-  <a class="btn secondary" href="{% url 'student:lessons' %}">← Barcha darslar</a>
+  <a class="btn secondary" href="{% url 'student:subject_lessons' lesson.subject.pk %}">← {{ lesson.subject.name }} darslari</a>
 </div>
 <div class="card">
   <p class="muted">{{ lesson.subject.name }}{% if lesson.course %} · {{ lesson.course.name }}{% endif %} · {{ lesson.order }}-dars · {{ lesson.duration_minutes }} daqiqa</p>
@@ -19,6 +19,10 @@
     <div class="empty">Video havolasi noto'g'ri. Administratorga murojaat qiling.</div>
   {% endif %}
 
+  {% if lesson.needs_review %}
+    <div class="alert warning">Bu darsni "tushunmadim" deb belgilagansiz. Videoni sekinroq qayta ko'ring, konspektni o'qing. Savol qolsa, o'qituvchingizga darsda murojaat qiling.</div>
+  {% endif %}
+
   {% if lesson.description %}
     <h2 class="lesson-notes-title">Konspekt</h2>
     <div class="lesson-notes">{{ lesson.description|linebreaks }}</div>
@@ -26,11 +30,18 @@
 
   <div class="actions-row lesson-actions">
     {% if prev_id %}<a class="btn secondary" href="{% url 'student:lesson_detail' prev_id %}">← Oldingi dars</a>{% endif %}
-    <form method="post" action="{% url 'student:lesson_toggle' lesson.pk %}" class="inline">{% csrf_token %}
-      {% if is_done %}
-        <button type="submit" class="btn secondary">✓ O'rganilgan (belgini olib tashlash)</button>
+    <form method="post" action="{% url 'student:lesson_mark' lesson.pk %}" class="inline lesson-mark-form">{% csrf_token %}
+      {% if lesson.is_done %}
+        <span class="tag tag-active">✓ O'rganilgan</span>
+        <button type="submit" name="status" value="review" class="btn secondary">Tushunmadim, qayta ko'raman</button>
+        <button type="submit" name="status" value="none" class="btn link">Belgini olib tashlash</button>
+      {% elif lesson.needs_review %}
+        <span class="tag tag-pending">Takrorlash ro'yxatida</span>
+        <button type="submit" name="status" value="done" class="btn success">Endi tushundim ✓</button>
+        <button type="submit" name="status" value="none" class="btn link">Belgini olib tashlash</button>
       {% else %}
-        <button type="submit" class="btn success">O'rgandim deb belgilash</button>
+        <button type="submit" name="status" value="done" class="btn success">O'rgandim ✓</button>
+        <button type="submit" name="status" value="review" class="btn secondary">Tushunmadim, qayta ko'raman</button>
       {% endif %}
     </form>
     {% if next_id %}<a class="btn" href="{% url 'student:lesson_detail' next_id %}">Keyingi dars →</a>{% endif %}

@@ -1,34 +1,62 @@
 {% extends "base.html" %}
 {% block title %}Video darslar{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Video darslar</h1></div>
-{% if total %}
-<div class="stats">
-  <div class="stat"><div class="label">Jami darslar</div><div class="value">{{ total }}</div></div>
-  <div class="stat"><div class="label">O'rganilgan</div><div class="value">{{ done }}</div></div>
-  <div class="stat"><div class="label">O'zlashtirish</div><div class="value">{{ pct }}%</div></div>
-</div>
-{% for sec in sections %}
+<div class="page-head"><h1>Video kutubxona</h1></div>
+
 <div class="card">
-  <div class="lesson-section-head">
-    <h2>{{ sec.subject.name }}</h2>
-    <span class="muted">{{ sec.done }} / {{ sec.lessons|length }} dars</span>
-  </div>
-  <div class="progress" role="progressbar" aria-valuenow="{{ sec.pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width: {{ sec.pct }}%"></div></div>
-  <ul class="lesson-list">
-    {% for l in sec.lessons %}
-    <li class="{% if l.is_done %}done{% endif %}">
-      <a href="{% url 'student:lesson_detail' l.pk %}">
-        <span class="lesson-mark">{% if l.is_done %}✓{% else %}{{ l.order }}{% endif %}</span>
-        <span class="lesson-title">{{ l.title }}{% if l.course %} <small class="muted">· {{ l.course.name }}</small>{% endif %}</span>
-        <span class="muted">{{ l.duration_minutes }} daq.</span>
-      </a>
-    </li>
-    {% endfor %}
-  </ul>
+  <form method="get" class="lesson-search">
+    <label for="lesson-q">Qaysi mavzuni tushunmadingiz? Mavzu nomini yozing, kerakli videoni topamiz:</label>
+    <div class="lesson-search-row">
+      <input id="lesson-q" type="search" name="q" value="{{ q }}" maxlength="100" placeholder="Masalan: kasrlar, Present Simple, sikllar...">
+      <button type="submit" class="btn">Qidirish</button>
+      {% if q %}<a class="btn secondary" href="{% url 'student:lessons' %}">Tozalash</a>{% endif %}
+    </div>
+  </form>
 </div>
-{% endfor %}
+
+{% if results is not None %}
+<div class="card">
+  <h2 class="card-title">"{{ q }}" bo'yicha natijalar: {{ results|length }} ta</h2>
+  {% if results %}
+    {% include "partials/lesson_list.html" with lessons=results show_subject=True %}
+  {% else %}
+    <div class="empty">Bu mavzu bo'yicha video topilmadi. Boshqa so'z bilan qidirib ko'ring yoki o'qituvchingizdan so'rang.</div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if review_list %}
+<div class="card review-card">
+  <h2 class="card-title">Takrorlash ro'yxati: {{ review_list|length }} ta</h2>
+  <p class="muted">Tushunmadim deb belgilagan darslaringiz. Videoni qayta ko'ring va tushunganingizdan keyin "O'rgandim" deb belgilang.</p>
+  {% include "partials/lesson_list.html" with lessons=review_list show_subject=True %}
+</div>
+{% endif %}
+
+{% if cards %}
+  {% if total %}
+  <div class="stats">
+    <div class="stat"><div class="label">Jami darslar</div><div class="value">{{ total }}</div></div>
+    <div class="stat"><div class="label">O'rganilgan</div><div class="value">{{ done }}</div></div>
+    <div class="stat"><div class="label">O'zlashtirish</div><div class="value">{{ pct }}%</div></div>
+  </div>
+  {% endif %}
+  <h2 class="section-title">Fanlarim</h2>
+  <div class="course-grid">
+    {% for c in cards %}
+    <a class="course-card subject-card" href="{% url 'student:subject_lessons' c.subject.pk %}">
+      <h3 class="course-card-title">{{ c.subject.name }}</h3>
+      {% if c.total %}
+        <span class="muted">{{ c.total }} ta video dars · {{ c.done }} ta o'rganilgan</span>
+        <div class="progress" role="progressbar" aria-valuenow="{{ c.pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill" style="width: {{ c.pct }}%"></div></div>
+        {% if c.review %}<span class="tag tag-pending">{{ c.review }} ta takrorlash kerak</span>{% endif %}
+      {% else %}
+        <span class="muted">Bu fan uchun hali video qo'shilmagan</span>
+      {% endif %}
+    </a>
+    {% endfor %}
+  </div>
 {% else %}
-<div class="card"><div class="empty">Hozircha siz uchun video darslar yo'q. Darslar faol guruhingiz fanlari bo'yicha qo'shilganda shu yerda ko'rinadi.</div></div>
+<div class="card"><div class="empty">Video darslar faol guruhingiz fanlari bo'yicha ochiladi. Avval <a href="{% url 'student:courses' %}">kursga yoziling</a>.</div></div>
 {% endif %}
 {% endblock %}

@@ -27,6 +27,10 @@ class StudentLessonTests(TestCase):
 
     def test_list_shows_only_my_active_lessons(self):
         r = self.client.get(reverse("student:lessons"))
+        self.assertContains(r, "2 ta video dars")  # fan kartochkasi: faqat faol va o'z darslari
+        self.assertContains(r, reverse("student:subject_lessons", args=[self.subject.pk]))
+        self.assertNotContains(r, "Sinov fani XYZ")
+        r = self.client.get(reverse("student:subject_lessons", args=[self.subject.pk]))
         self.assertContains(r, "Alifbo")
         self.assertContains(r, "Grammatika")
         self.assertNotContains(r, "Begona")
@@ -35,7 +39,8 @@ class StudentLessonTests(TestCase):
     def test_foreign_and_inactive_lessons_are_404(self):
         for lesson in (self.foreign, self.inactive):
             self.assertEqual(self.client.get(reverse("student:lesson_detail", args=[lesson.pk])).status_code, 404)
-            self.assertEqual(self.client.post(reverse("student:lesson_toggle", args=[lesson.pk])).status_code, 404)
+            self.assertEqual(self.client.post(reverse("student:lesson_mark", args=[lesson.pk]),
+                                              {"status": "done"}).status_code, 404)
 
     def test_lesson_of_other_course_hidden(self):
         other_group = make_group("ENG-02")  # o'sha fan, boshqa kurs
@@ -55,20 +60,70 @@ class StudentLessonTests(TestCase):
         r = self.client.get(reverse("student:lesson_detail", args=[self.lesson2.pk]))
         self.assertContains(r, "<video")
 
-    def test_toggle_marks_and_unmarks(self):
-        url = reverse("student:lesson_toggle", args=[self.lesson1.pk])
-        self.client.post(url)
+    def mark(self, lesson, status):
+        return self.client.post(reverse("student:lesson_mark", args=[lesson.pk]), {"status": status})
+
+    def test_mark_done_review_none(self):
+        self.mark(self.lesson1, "done")
         p = LessonProgress.objects.get(student=self.student, lesson=self.lesson1)
         self.assertTrue(p.is_completed)
+        self.assertFalse(p.needs_review)
         self.assertIsNotNone(p.completed_at)
         self.assertContains(self.client.get(reverse("student:lessons")), "50%")
-        self.client.post(url)
+
+        self.mark(self.lesson1, "review")  # tushunmadim — o'rganilgan belgisi olinadi
         p.refresh_from_db()
         self.assertFalse(p.is_completed)
+        self.assertTrue(p.needs_review)
         self.assertIsNone(p.completed_at)
 
-    def test_toggle_requires_post(self):
-        self.assertEqual(self.client.get(reverse("student:lesson_toggle", args=[self.lesson1.pk])).status_code, 405)
+        self.mark(self.lesson1, "none")
+        p.refresh_from_db()
+        self.assertFalse(p.is_completed or p.needs_review)
+
+    def test_invalid_status_rejected(self):
+        self.mark(self.lesson1, "hack")
+        self.assertFalse(LessonProgress.objects.exists())
+
+    def test_review_list_and_dashboard_reminder(self):
+        self.mark(self.lesson2, "review")
+        r = self.client.get(reverse("student:lessons"))
+        self.assertContains(r, "Takrorlash ro'yxati: 1 ta")
+        self.assertContains(r, "1 ta takrorlash kerak")
+        r = self.client.get(reverse("student:dashboard"))
+        self.assertContains(r, "Takrorlash ro'yxatingizda 1 ta dars bor")
+        r = self.client.get(reverse("student:lesson_detail", args=[self.lesson2.pk]))
+        self.assertContains(r, "Endi tushundim")
+
+    def test_mark_requires_post(self):
+        self.assertEqual(self.client.get(reverse("student:lesson_mark", args=[self.lesson1.pk])).status_code, 405)
+
+    def test_search_by_topic(self):
+        VideoLesson.objects.filter(pk=self.lesson2.pk).update(description="Present Simple zamoni tushuntiriladi")
+        r = self.client.get(reverse("student:lessons"), {"q": "present simple"})
+        self.assertContains(r, "natijalar: 1 ta")
+        self.assertContains(r, reverse("student:lesson_detail", args=[self.lesson2.pk]))
+        r = self.client.get(reverse("student:lessons"), {"q": "Begona"})  # boshqa fan darsi topilmaydi
+        self.assertContains(r, "natijalar: 0 ta")
+
+    def test_subject_library_page(self):
+        url = reverse("student:subject_lessons", args=[self.subject.pk])
+        r = self.client.get(url)
+        self.assertContains(r, "Alifbo")
+        self.assertContains(r, "Grammatika")
+        self.assertNotContains(r, "Yashirin")
+        r = self.client.get(url, {"q": "alifbo"})
+        self.assertContains(r, "Alifbo")
+        self.assertNotContains(r, "Grammatika")
+
+    def test_subject_library_of_foreign_subject_is_404(self):
+        r = self.client.get(reverse("student:subject_lessons", args=[self.foreign.subject_id]))
+        self.assertEqual(r.status_code, 404)
+
+    def test_enrolled_subject_without_videos_is_listed(self):
+        VideoLesson.objects.filter(subject=self.subject).delete()
+        r = self.client.get(reverse("student:lessons"))
+        self.assertContains(r, "hali video qo'shilmagan")
 
     def test_other_roles_forbidden(self):
         self.client.force_login(make_teacher())
@@ -95,6 +150,10 @@ class AdminLessonTests(TestCase):
         self.client.post(reverse("panel:lesson_edit", args=[lesson.pk]), self.data(title="Yangi nom"))
         lesson.refresh_from_db()
         self.assertEqual(lesson.title, "Yangi nom")
+        LessonProgress.objects.create(student=make_student(), lesson=lesson, needs_review=True)
+        r = self.client.get(reverse("panel:lessons"))
+        self.assertContains(r, '<span class="tag tag-pending">1</span>')
+        self.assertContains(self.client.get(reverse("panel:subjects")), reverse("panel:lessons") + f"?subject={self.subject.pk}")
         self.client.post(reverse("panel:lesson_delete", args=[lesson.pk]))
         self.assertFalse(VideoLesson.objects.exists())
 
