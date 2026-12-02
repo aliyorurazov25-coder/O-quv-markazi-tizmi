@@ -93,6 +93,9 @@ class TeacherForm(PhoneFieldMixin, LoginEmailMixin, PasswordPairMixin, forms.Mod
         self.password_required = not self.instance.pk
         profile = getattr(self.instance, "teacher_profile", None) if self.instance.pk else None
         if profile:
+            # Nofaol qilingan fanlar ham ko'rinsin — aks holda saqlashda o'qituvchidan jimgina olib tashlanadi
+            self.fields["subjects"].queryset = Subject.objects.filter(
+                Q(is_active=True) | Q(pk__in=profile.subjects.values("pk"))).distinct()
             self.fields["subjects"].initial = list(profile.subjects.all())
             self.fields["bio"].initial = profile.bio
 
@@ -124,7 +127,9 @@ class GroupForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["course"].queryset = Course.objects.filter(
             Q(is_active=True) | Q(pk=self.instance.course_id)).select_related("subject")
-        self.fields["teacher"].queryset = User.objects.filter(role=User.Role.TEACHER, is_active=True)
+        # Joriy o'qituvchi (hatto nofaol bo'lsa ham) ro'yxatda qolsin — aks holda arxivdagi guruhni tahrirlab bo'lmaydi
+        self.fields["teacher"].queryset = User.objects.filter(
+            Q(role=User.Role.TEACHER, is_active=True) | Q(pk=self.instance.teacher_id))
         if self.instance.pk and self.instance.days:
             self.initial["days"] = [d for d in self.instance.days.split(",") if d]
 
@@ -178,7 +183,9 @@ class PaymentForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["student"].queryset = User.objects.filter(role=User.Role.STUDENT, is_active=True)
+        # Nofaol (guruhdan chiqqan) o'quvchidan ham eski qarzini qabul qilish mumkin bo'lishi kerak
+        self.fields["student"].queryset = User.objects.filter(role=User.Role.STUDENT).order_by("-is_active", "full_name")
+        self.fields["student"].label_from_instance = lambda u: str(u) if u.is_active else f"{u} (nofaol)"
         self.fields["group"].queryset = Group.objects.select_related("course")
         self.fields["group"].help_text = "To'lov qaysi guruh uchun — qarz shu guruh bo'yicha kamayadi"
         self.fields["note"].widget.attrs["placeholder"] = "Masalan: Noyabr oyi uchun"

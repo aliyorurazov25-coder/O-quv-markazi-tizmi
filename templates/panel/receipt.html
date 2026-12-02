@@ -5,8 +5,12 @@
 <div class="page-head no-print"><h1>Kvitansiya</h1>
   <div class="actions-inline">
     <button class="btn" type="button" data-print>Chop etish</button>
-    <a class="btn secondary" href="{% url 'panel:payment_create' %}">+ Yana to'lov</a>
-    <a class="btn secondary" href="{% url 'panel:student_detail' p.student.pk %}">O'quvchi sahifasi</a>
+    {% if user.is_admin %}
+      <a class="btn secondary" href="{% url 'panel:payment_create' %}">+ Yana to'lov</a>
+      <a class="btn secondary" href="{% url 'panel:student_detail' p.student.pk %}">O'quvchi sahifasi</a>
+    {% else %}
+      <a class="btn secondary" href="{% url 'student:payments' %}">← To'lovlarim</a>
+    {% endif %}
   </div>
 </div>
 <div class="card receipt">

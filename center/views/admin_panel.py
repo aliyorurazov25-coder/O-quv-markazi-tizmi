@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import Count, Max, Q, Sum
 from django.db.models.deletion import ProtectedError
 from django.db.models.functions import TruncMonth
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -102,7 +102,8 @@ def subject_delete(request, pk):
         audit(request, "subject_delete", None, f"Fan o'chirildi: {name}")
         messages.success(request, f"\"{name}\" fani o'chirildi")
     except ProtectedError:
-        messages.error(request, "Bu fanga kurslar bog'langan — o'chirib bo'lmaydi. Uni nofaol qilishingiz mumkin.")
+        messages.error(request, "Bu fanga kurslar yoki video darslar bog'langan — o'chirib bo'lmaydi. "
+                                "Uni nofaol qilishingiz mumkin.")
     return redirect("panel:subjects")
 
 
@@ -443,12 +444,21 @@ def enrollments(request):
 @admin_required
 @require_POST
 def enrollment_decide(request, pk, decision):
+    # Faqat ikki amal: boshqa har qanday qiymat arizani "rad etib" yubormasligi kerak
+    if decision not in ("approve", "reject"):
+        raise Http404
     e = get_object_or_404(Enrollment.objects.select_related("student", "group__course"), pk=pk)
+    back = safe_next(request, reverse("panel:enrollments"))
     try:
         with transaction.atomic():
             if decision == "approve":
-                form = ApproveEnrollmentForm(request.POST)
-                price = form.cleaned_data["monthly_price"] if form.is_valid() else None
+                price = None
+                if request.POST.get("monthly_price", "").strip():
+                    form = ApproveEnrollmentForm(request.POST)
+                    if not form.is_valid():
+                        messages.error(request, "Oylik narx noto'g'ri kiritilgan (0 yoki undan katta butun son bo'lishi kerak)")
+                        return redirect(back)
+                    price = form.cleaned_data["monthly_price"]
                 e.transition(Enrollment.Status.ACTIVE, monthly_price=price)
                 msg = f"{e.student} {e.group} guruhiga qabul qilindi (oyiga {e.monthly_price:,} so'm)".replace(",", " ")
             else:
@@ -458,7 +468,7 @@ def enrollment_decide(request, pk, decision):
         messages.success(request, msg)
     except ValidationError as ex:
         messages.error(request, error_text(ex))
-    return redirect(safe_next(request, reverse("panel:enrollments")))
+    return redirect(back)
 
 
 # =============================== TO'LOVLAR ===============================

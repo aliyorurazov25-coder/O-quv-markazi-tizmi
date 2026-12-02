@@ -49,6 +49,12 @@
     initPaymentForm();
   });
 
+  // Brauzerning "Orqaga" tugmasi sahifani keshdan tiklasa, o'chirilgan tugmalarni qayta yoqamiz
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    document.querySelectorAll("form[method=post] button[disabled]").forEach(function (b) { b.disabled = false; });
+  });
+
   /** To'lov formasi: o'quvchi tanlanganda faqat uning guruhlari, summa — qarz yoki oylik narx */
   function initPaymentForm() {
     var form = document.querySelector("[data-payment-form]");
@@ -76,7 +82,10 @@
       if (!student.value) return;
       var selected = keepGroup ? group.value : "";
       fetch(urlTemplate.replace("/0/", "/" + encodeURIComponent(student.value) + "/"), { credentials: "same-origin" })
-        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (!r.ok || (r.headers.get("Content-Type") || "").indexOf("json") === -1) throw new Error("bad response");
+          return r.json();
+        })
         .then(function (data) {
           info = {};
           group.innerHTML = "";
@@ -92,6 +101,9 @@
           if (selected && info[selected]) group.value = selected;
           else if (data.groups.length === 1) group.value = data.groups[0].id;
           applyGroup();
+        })
+        .catch(function () {
+          hint.textContent = "Guruhlarni yuklab bo'lmadi. Sahifani yangilang (sessiya tugagan bo'lishi mumkin).";
         });
     }
 

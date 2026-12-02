@@ -5,11 +5,34 @@ from django.http import HttpResponse
 from django.utils import timezone
 
 
+FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _safe(value):
+    """
+    CSV injection himoyasi: o'quvchi o'zi kiritgan matn (ism, izoh) "=", "+", "-", "@" bilan
+    boshlansa, Excel uni formula sifatida bajaradi. Bunday matn oldiga apostrof qo'yiladi.
+    Raqamlar o'zgarmaydi.
+    """
+    if value is None or isinstance(value, (int, float)):
+        return "" if value is None else value
+    value = str(value)
+    return "'" + value if value.startswith(FORMULA_PREFIXES) else value
+
+
+class _SafeWriter:
+    def __init__(self, writer):
+        self._w = writer
+
+    def writerow(self, row):
+        self._w.writerow([_safe(v) for v in row])
+
+
 def _response(name):
     resp = HttpResponse(content_type="text/csv; charset=utf-8")
     resp["Content-Disposition"] = f'attachment; filename="{name}_{timezone.localdate():%Y-%m-%d}.csv"'
     resp.write("﻿")
-    return resp, csv.writer(resp, delimiter=";")
+    return resp, _SafeWriter(csv.writer(resp, delimiter=";"))
 
 
 def payments_csv(qs):

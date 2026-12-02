@@ -33,6 +33,8 @@ class Command(BaseCommand):
             Enrollment.objects.all().delete()
             Group.objects.all().delete()
             Course.objects.all().delete()
+            # TeacherProfile.user — PROTECT, shuning uchun profillar foydalanuvchilardan oldin o'chiriladi
+            TeacherProfile.objects.all().delete()
             User.objects.filter(role__in=[User.Role.TEACHER, User.Role.STUDENT]).delete()
 
         today = timezone.localdate()

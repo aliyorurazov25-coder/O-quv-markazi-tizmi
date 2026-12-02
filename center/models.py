@@ -276,7 +276,8 @@ class AuditLog(models.Model):
 
 
 class VideoLesson(TimeStamped):
-    subject = models.ForeignKey(Subject, verbose_name="Fan", on_delete=models.CASCADE, related_name="video_lessons")
+    # PROTECT: fan o'chirilganda uning darslari va o'quvchilar progressi jimgina yo'qolmasin
+    subject = models.ForeignKey(Subject, verbose_name="Fan", on_delete=models.PROTECT, related_name="video_lessons")
     course = models.ForeignKey(Course, verbose_name="Kurs", on_delete=models.SET_NULL, null=True, blank=True, related_name="video_lessons")
     title = models.CharField("Dars mavzusi", max_length=200)
     description = models.TextField("Dars tavsifi va konspekt", blank=True)

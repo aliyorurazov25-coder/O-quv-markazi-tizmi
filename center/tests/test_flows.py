@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from center.models import Attendance, AuditLog, Course, Enrollment, Group, Payment, Subject
+from center.models import Attendance, AuditLog, Course, Enrollment, Group, Payment, Subject, VideoLesson
 
 from .factories import enroll, make_admin, make_group, make_student, make_teacher, pay
 
@@ -93,6 +93,51 @@ class AdminFlowTests(TestCase):
         subject = self.group.course.subject
         self.client.post(reverse("panel:subject_delete", args=[subject.pk]))
         self.assertTrue(Subject.objects.filter(pk=subject.pk).exists())
+
+    def test_subject_with_video_lessons_cannot_be_deleted(self):
+        """Xato: kurssiz, lekin video darsli fan o'chirilganda darslar va progress jimgina o'chib ketardi."""
+        subject = Subject.objects.create(name="Test fani (video)")
+        VideoLesson.objects.create(subject=subject, title="1-dars", video_url="https://youtu.be/abcdefghijk")
+        self.client.post(reverse("panel:subject_delete", args=[subject.pk]))
+        self.assertTrue(Subject.objects.filter(pk=subject.pk).exists())
+        self.assertEqual(VideoLesson.objects.filter(subject=subject).count(), 1)
+
+    def test_unknown_enrollment_decision_is_404(self):
+        """Xato: /enrollments/<id>/<istalgan-so'z>/ arizani rad etib yuborardi."""
+        e = Enrollment.objects.create(student=self.student, group=self.group)
+        r = self.client.post(reverse("panel:enrollment_decide", args=[e.pk, "bogus"]))
+        self.assertEqual(r.status_code, 404)
+        e.refresh_from_db()
+        self.assertEqual(e.status, "pending")
+
+    def test_invalid_approve_price_is_reported(self):
+        """Xato: noto'g'ri narx kiritilsa, jimgina to'liq kurs narxi bilan qabul qilinardi."""
+        e = Enrollment.objects.create(student=self.student, group=self.group)
+        self.client.post(reverse("panel:enrollment_decide", args=[e.pk, "approve"]), {"monthly_price": "-5"})
+        e.refresh_from_db()
+        self.assertEqual(e.status, "pending")
+        self.client.post(reverse("panel:enrollment_decide", args=[e.pk, "approve"]), {"monthly_price": ""})
+        e.refresh_from_db()
+        self.assertEqual((e.status, e.monthly_price), ("active", self.group.course.monthly_price))
+
+    def test_payment_from_inactive_student_with_debt(self):
+        """Xato: nofaol qilingan o'quvchining eski qarzi uchun to'lov qabul qilib bo'lmasdi."""
+        enroll(self.student, self.group, on=date(2026, 1, 10))
+        self.client.post(reverse("panel:student_toggle", args=[self.student.pk]))
+        self.student.refresh_from_db()
+        self.assertFalse(self.student.is_active)
+        r = self.client.post(reverse("panel:payment_create"), {
+            "student": self.student.pk, "group": self.group.pk, "amount": 1000, "method": "cash",
+            "paid_on": "2026-01-10"})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(Payment.objects.filter(student=self.student).count(), 1)
+
+    def test_csv_export_neutralizes_formulas(self):
+        """CSV injection: o'quvchi ismi "=" bilan boshlansa, Excel uni formula sifatida bajarmasin."""
+        self.student.full_name = '=HYPERLINK("http://example.com")'
+        self.student.save()
+        body = self.client.get(reverse("panel:students") + "?export=csv&show=all").content.decode("utf-8-sig")
+        self.assertIn("'=HYPERLINK", body)
 
     def test_teacher_with_groups_cannot_be_deactivated(self):
         t = make_teacher()
@@ -265,6 +310,8 @@ class StudentFlowTests(TestCase):
         r = self.client.get(reverse("student:payment_receipt", args=[p.pk]))
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, p.receipt_no)
+        # O'quvchiga admin paneliga olib boruvchi (403 beradigan) havolalar ko'rsatilmaydi
+        self.assertNotContains(r, "/panel/")
         # Boshqa o'quvchining kvitansiyasini ko'ra olmaydi
         other_group = make_group(name="OTHER-G", capacity=10)
         other_s = make_student(login="other_s")
